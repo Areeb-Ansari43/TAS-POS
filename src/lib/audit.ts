@@ -12,7 +12,18 @@ export type AuditAction =
   | "staff.create"
   | "staff.update"
   | "settings.logo"
-  | "settings.update";
+  | "settings.update"
+  | "customer.create"
+  | "customer.update"
+  | "vehicle.update"
+  | "vehicle.lookup"
+  | "job.create"
+  | "job.update"
+  | "job.status"
+  | "estimate.create"
+  | "estimate.issue"
+  | "estimate.approve"
+  | "estimate.decline";
 
 /** Append to the audit log. Never throws: auditing must not break the till. */
 export async function audit(

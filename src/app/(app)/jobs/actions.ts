@@ -1,0 +1,207 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { getStaff } from "@/lib/auth/session";
+import { audit } from "@/lib/audit";
+import { validateReg } from "@/lib/reg";
+import { isJobStatus } from "@/lib/jobs";
+import { londonLocalToIso } from "@/lib/records";
+import { blank, checkEmail, checkInt, checkPhone, checkPostcode, friendlyDbError, type ActionResult } from "@/lib/validate";
+import type { VehicleLookup } from "@/lib/vehicle-lookup-types";
+
+const SIGN_IN = "Your session has ended. Sign in again.";
+const UUID = /^[0-9a-f-]{36}$/i;
+
+/** New job card: finds or creates the customer and vehicle, then the job, in one database call. */
+export async function createJobAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const staff = await getStaff();
+  if (!staff) return { error: SIGN_IN };
+  const errors: Record<string, string> = {};
+
+  const override = fd.get("reg_override") === "on";
+  const reg = validateReg(String(fd.get("reg") ?? ""), override);
+  if (!reg.ok) errors.reg = reg.message;
+
+  const customerId = blank(fd.get("customer_id"));
+  if (customerId && !UUID.test(customerId)) errors.customer_name = "Pick the customer again.";
+  const name = blank(fd.get("customer_name"));
+  const phone = checkPhone(blank(fd.get("customer_phone")));
+  const email = checkEmail(blank(fd.get("customer_email")));
+  const postcode = checkPostcode(blank(fd.get("customer_postcode")));
+  if (!customerId) {
+    if (!name) errors.customer_name = "Pick a customer or enter a new customer's name.";
+    if (phone.error) errors.customer_phone = phone.error;
+    if (email.error) errors.customer_email = email.error;
+    if (postcode.error) errors.customer_postcode = postcode.error;
+  }
+
+  const year = checkInt(blank(fd.get("year")), "year", 1900, new Date().getFullYear() + 1);
+  if (year.error) errors.year = year.error;
+  const mileage = checkInt(blank(fd.get("mileage_in")), "mileage", 0, 2_000_000);
+  if (mileage.error) errors.mileage_in = mileage.error;
+  const promisedRaw = blank(fd.get("promised_at"));
+  const promised = londonLocalToIso(promisedRaw);
+  if (promisedRaw && !promised) errors.promised_at = "Pick a date and time.";
+
+  if (Object.keys(errors).length) return { fieldErrors: errors, error: "Check the highlighted fields." };
+
+  // Lookup results the form fetched (DVLA / DVSA). Only trusted fields are copied across.
+  let lookup: Partial<VehicleLookup> = {};
+  try {
+    const raw = blank(fd.get("lookup"));
+    if (raw) lookup = JSON.parse(raw) as Partial<VehicleLookup>;
+  } catch {
+    lookup = {};
+  }
+  const looked = lookup.reg === (reg.ok ? reg.reg : "") && (lookup.sources?.dvla === "ok" || lookup.sources?.mot === "ok");
+
+  const payload = {
+    reg: reg.ok ? reg.reg : "",
+    reg_override: override,
+    customer_id: customerId,
+    customer_name: name,
+    customer_phone: phone.value,
+    customer_email: email.value,
+    customer_address: blank(fd.get("customer_address")),
+    customer_postcode: postcode.value,
+    make: blank(fd.get("make")),
+    model: blank(fd.get("model")),
+    colour: blank(fd.get("colour")),
+    year: year.value,
+    fault_description: blank(fd.get("fault_description")),
+    mileage_in: mileage.value,
+    promised_at: promised,
+    internal_notes: blank(fd.get("internal_notes")),
+    ...(looked
+      ? {
+          fuel_type: lookup.fuelType ?? null,
+          engine_cc: lookup.engineCc ?? null,
+          first_registered: lookup.firstRegistered ?? null,
+          tax_status: lookup.taxStatus ?? null,
+          tax_due_date: lookup.taxDueDate ?? null,
+          mot_status: lookup.motStatus ?? null,
+          mot_expiry_date: lookup.motExpiryDate ?? null,
+          mot_tests: Array.isArray(lookup.motTests) ? lookup.motTests.slice(0, 40) : [],
+          looked_up_at: new Date().toISOString(),
+        }
+      : {}),
+  };
+
+  const supabase = await createClient();
+  const { data: jobId, error } = await supabase.rpc("create_job", { p: payload });
+  if (error || !jobId) return { error: friendlyDbError(error) };
+  await audit("job.create", "job", jobId as string, staff.id, { reg: payload.reg, new_customer: !customerId });
+  revalidatePath("/jobs");
+  redirect(`/jobs/${jobId}`);
+}
+
+/** Moves a job along the workflow. The database enforces which moves are allowed. */
+export async function moveJobAction(id: string, to: string, reason?: string): Promise<ActionResult> {
+  const staff = await getStaff();
+  if (!staff) return { error: SIGN_IN };
+  if (!UUID.test(id) || !isJobStatus(to)) return { error: "That move isn't possible." };
+  const update: Record<string, unknown> = { status: to };
+  if (to === "cancelled") {
+    const r = reason?.trim();
+    if (!r) return { fieldErrors: { reason: "Say why the job is cancelled." }, error: "Say why the job is cancelled." };
+    update.cancelled_reason = r.slice(0, 500);
+  }
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("jobs").update(update).eq("id", id).select("id").maybeSingle();
+  if (error) return { error: friendlyDbError(error) };
+  if (!data) return { error: "Job not found." };
+  await audit("job.status", "job", id, staff.id, { to });
+  revalidatePath("/jobs");
+  revalidatePath(`/jobs/${id}`);
+  return { ok: true, savedAt: Date.now(), data: undefined };
+}
+
+export async function updateJobAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const staff = await getStaff();
+  if (!staff) return { error: SIGN_IN };
+  const id = blank(fd.get("id"));
+  if (!id || !UUID.test(id)) return { error: "Job not found." };
+  const errors: Record<string, string> = {};
+  const mileage = checkInt(blank(fd.get("mileage_in")), "mileage", 0, 2_000_000);
+  if (mileage.error) errors.mileage_in = mileage.error;
+  const promisedRaw = blank(fd.get("promised_at"));
+  const promised = londonLocalToIso(promisedRaw);
+  if (promisedRaw && !promised) errors.promised_at = "Pick a date and time.";
+  if (Object.keys(errors).length) return { fieldErrors: errors, error: "Check the highlighted fields." };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("jobs")
+    .update({
+      fault_description: blank(fd.get("fault_description")),
+      work_carried_out: blank(fd.get("work_carried_out")),
+      mileage_in: mileage.value,
+      promised_at: promised,
+      internal_notes: blank(fd.get("internal_notes")),
+    })
+    .eq("id", id);
+  if (error) return { error: friendlyDbError(error) };
+  await audit("job.update", "job", id, staff.id);
+  revalidatePath(`/jobs/${id}`);
+  return { ok: true, savedAt: Date.now() };
+}
+
+export async function addJobNoteAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const staff = await getStaff();
+  if (!staff) return { error: SIGN_IN };
+  const id = blank(fd.get("job_id"));
+  const note = blank(fd.get("note"));
+  if (!id || !UUID.test(id)) return { error: "Job not found." };
+  if (!note) return { fieldErrors: { note: "Type a note first." } };
+  const supabase = await createClient();
+  const { error } = await supabase.from("job_events").insert({ job_id: id, kind: "note", note: note.slice(0, 2000), created_by: staff.id });
+  if (error) return { error: friendlyDbError(error) };
+  revalidatePath(`/jobs/${id}`);
+  return { ok: true, savedAt: Date.now() };
+}
+
+/** Starts a draft estimate for a job, or opens the draft that already exists. */
+export async function createEstimateAction(jobId: string): Promise<ActionResult> {
+  const staff = await getStaff();
+  if (!staff) return { error: SIGN_IN };
+  if (!UUID.test(jobId)) return { error: "Job not found." };
+  const supabase = await createClient();
+  const { data: draft } = await supabase
+    .from("invoices")
+    .select("id")
+    .eq("job_id", jobId)
+    .eq("kind", "estimate")
+    .eq("status", "draft")
+    .limit(1)
+    .maybeSingle();
+  if (draft) redirect(`/estimates/${draft.id}`);
+
+  const { data: job } = await supabase
+    .from("jobs")
+    .select("id, customer_id, vehicle_id, mileage_in, customer:customers(name), vehicle:vehicles(reg)")
+    .eq("id", jobId)
+    .maybeSingle();
+  if (!job) return { error: "Job not found." };
+  const customer = job.customer as unknown as { name: string } | null;
+  const vehicle = job.vehicle as unknown as { reg: string } | null;
+  const { data, error } = await supabase
+    .from("invoices")
+    .insert({
+      kind: "estimate",
+      job_id: job.id,
+      customer_id: job.customer_id,
+      vehicle_id: job.vehicle_id,
+      customer_name: customer?.name ?? "Customer",
+      vehicle_reg: vehicle?.reg ?? "",
+      mileage: job.mileage_in,
+      created_by: staff.id,
+    })
+    .select("id")
+    .single();
+  if (error || !data) return { error: friendlyDbError(error) };
+  await audit("estimate.create", "invoice", data.id, staff.id, { job: jobId });
+  redirect(`/estimates/${data.id}`);
+}
+

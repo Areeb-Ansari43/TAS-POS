@@ -1,0 +1,183 @@
+/** Row shapes for customers, vehicles, jobs and estimates, plus display helpers. */
+import type { JobStatus } from "@/lib/jobs";
+import type { LineType } from "@/lib/vat";
+import type { MotTest } from "@/lib/vehicle-lookup-types";
+
+export type Customer = {
+  id: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  postcode: string | null;
+  notes: string | null;
+  created_at: string;
+};
+
+export type Vehicle = {
+  id: string;
+  customer_id: string | null;
+  reg: string;
+  reg_override: boolean;
+  make: string | null;
+  model: string | null;
+  colour: string | null;
+  year: number | null;
+  vin: string | null;
+  last_mileage: number | null;
+  fuel_type: string | null;
+  engine_cc: number | null;
+  first_registered: string | null;
+  tax_status: string | null;
+  tax_due_date: string | null;
+  mot_status: string | null;
+  mot_expiry_date: string | null;
+  mot_tests: MotTest[];
+  looked_up_at: string | null;
+  notes: string | null;
+};
+
+export type Job = {
+  id: string;
+  job_number: string;
+  vehicle_id: string;
+  customer_id: string;
+  status: JobStatus;
+  fault_description: string | null;
+  work_carried_out: string | null;
+  mileage_in: number | null;
+  assigned_mechanic: string | null;
+  date_in: string;
+  date_ready: string | null;
+  promised_at: string | null;
+  internal_notes: string | null;
+  collected_at: string | null;
+  cancelled_reason: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type JobEvent = {
+  id: number;
+  kind: "created" | "status" | "note" | "estimate_issued" | "estimate_approved" | "estimate_declined";
+  from_status: JobStatus | null;
+  to_status: JobStatus | null;
+  note: string | null;
+  created_by: string | null;
+  created_at: string;
+};
+
+export type DocumentLine = {
+  id?: string;
+  position?: number;
+  type: LineType;
+  description: string;
+  part_number: string | null;
+  quantity: number;
+  unit_price_pence: number;
+  vat_rate_bp: number;
+  line_total_pence?: number;
+  vat_pence?: number;
+};
+
+export type Estimate = {
+  id: string;
+  kind: "estimate";
+  invoice_number: string | null;
+  job_id: string | null;
+  customer_id: string;
+  vehicle_id: string;
+  customer_name: string;
+  customer_address: string | null;
+  customer_email: string | null;
+  customer_phone: string | null;
+  vehicle_reg: string;
+  vehicle_make_model: string | null;
+  mileage: number | null;
+  business_snapshot: Record<string, unknown> | null;
+  issue_date: string | null;
+  due_date: string | null;
+  status: "draft" | "issued" | "void";
+  subtotal_pence: number;
+  discount_pence: number;
+  vat_total_pence: number;
+  total_pence: number;
+  notes: string | null;
+  approved_at: string | null;
+  approved_by_name: string | null;
+  approval_signature_path: string | null;
+  declined_at: string | null;
+  decline_reason: string | null;
+  created_at: string;
+};
+
+const TZ = "Europe/London";
+
+export function formatDate(iso: string | null | undefined, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" }) {
+  if (!iso) return "—";
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T12:00:00Z`) : new Date(iso);
+  return new Intl.DateTimeFormat("en-GB", { timeZone: TZ, ...opts }).format(d);
+}
+
+export function formatDateTime(iso: string | null | undefined) {
+  return formatDate(iso, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+export function formatMileage(n: number | null | undefined, unit: "mi" | "km" | null = "mi") {
+  if (n === null || n === undefined) return "—";
+  return `${new Intl.NumberFormat("en-GB").format(n)} ${unit === "km" ? "km" : "miles"}`;
+}
+
+export function vehicleTitle(v: Pick<Vehicle, "make" | "model">) {
+  return [v.make, v.model].filter(Boolean).join(" ") || "Unknown vehicle";
+}
+
+/** Whole days from today (London) to a YYYY-MM-DD date. Negative = in the past. */
+export function daysUntil(isoDate: string | null) {
+  if (!isoDate) return null;
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());
+  return Math.round((Date.parse(`${isoDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+}
+
+/** Phone numbers are matched on digits only. */
+export function phoneDigits(s: string) {
+  return s.replace(/\D/g, "");
+}
+
+/** Minutes London is ahead of UTC at a given instant (0 in winter, 60 in summer). */
+function londonOffsetMinutes(at: number) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: TZ,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).formatToParts(new Date(at));
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+  const asUtc = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"));
+  return Math.round((asUtc - Math.floor(at / 60_000) * 60_000) / 60_000);
+}
+
+/** "2026-12-05T17:00" typed on the shop floor (London time) to an ISO instant. */
+export function londonLocalToIso(local: string | null): string | null {
+  if (!local || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) return null;
+  const guess = Date.parse(`${local}:00Z`);
+  if (Number.isNaN(guess)) return null;
+  const first = guess - londonOffsetMinutes(guess) * 60_000;
+  return new Date(guess - londonOffsetMinutes(first) * 60_000).toISOString();
+}
+
+/** ISO instant to the value a datetime-local input expects, in London time. */
+export function isoToLondonLocal(iso: string | null): string {
+  if (!iso) return "";
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return "";
+  return new Date(t + londonOffsetMinutes(t) * 60_000).toISOString().slice(0, 16);
+}
+
+/** True when an instant has passed. */
+export function isPast(iso: string) {
+  return new Date(iso).getTime() < Date.now();
+}

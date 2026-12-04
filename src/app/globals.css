@@ -167,7 +167,12 @@
 }
 
 @media print {
+  @page { size: A4; margin: 12mm; }
   html { color-scheme: light; }
+  html, body { background: #fff !important; }
+  main { padding: 0 !important; }
+  .paper { break-inside: auto; }
+  .paper .keep { break-inside: avoid; }
 }
 
 /* Installed-app feel: no grey tap flash, no rubber-band bounce or pull-to-refresh. */

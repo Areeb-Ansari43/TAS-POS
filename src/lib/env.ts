@@ -54,6 +54,30 @@ export const env = {
   get siteUrl() {
     return (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
   },
+  /** DVLA Vehicle Enquiry Service (optional: reg lookups fall back to manual entry). */
+  get dvla() {
+    const key = process.env.DVLA_API_KEY || null;
+    return {
+      key,
+      url: (process.env.DVLA_API_URL || "https://driver-vehicle-licensing.api.gov.uk/vehicle-enquiry/v1/vehicles").replace(/\/$/, ""),
+    };
+  },
+  /** DVSA MOT History API (optional). All four values come from DVSA's registration email. */
+  get mot() {
+    const clientId = process.env.MOT_CLIENT_ID || null;
+    const clientSecret = process.env.MOT_CLIENT_SECRET || null;
+    const apiKey = process.env.MOT_API_KEY || null;
+    const tokenUrl = process.env.MOT_TOKEN_URL || null;
+    return {
+      configured: !!(clientId && clientSecret && apiKey && tokenUrl),
+      clientId,
+      clientSecret,
+      apiKey,
+      tokenUrl,
+      scope: process.env.MOT_SCOPE || "https://tapi.dvsa.gov.uk/.default",
+      url: (process.env.MOT_API_URL || "https://history.mot.api.gov.uk/v1/trade/vehicles").replace(/\/$/, ""),
+    };
+  },
   get isProduction() {
     return process.env.NODE_ENV === "production";
   },

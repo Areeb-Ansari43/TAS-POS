@@ -14,7 +14,7 @@ import { getSettings } from "@/lib/settings";
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh">
-      <aside className="sticky top-0 flex h-dvh w-[88px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar lg:w-64">
+      <aside className="sticky top-0 flex print:hidden h-dvh w-[88px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar lg:w-64">
         <Link
           href="/"
           className="flex h-20 items-center justify-center border-b border-sidebar-border px-4 lg:justify-start lg:px-5"
@@ -35,7 +35,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-20 items-center gap-3 border-b border-white/5 bg-background/80 px-4 backdrop-blur-xl sm:px-6">
+        <header className="sticky top-0 z-30 flex print:hidden h-20 items-center gap-3 border-b border-white/5 bg-background/80 px-4 backdrop-blur-xl sm:px-6">
           <PlateSearch className="w-full max-w-[19rem]" />
           <div className="ml-auto flex items-center gap-2">
             <Suspense fallback={<Skeleton className="h-12 w-44" />}>
