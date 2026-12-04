@@ -16,7 +16,10 @@
   "workers_dev": false,
   "preview_urls": false,
   "observability": { "enabled": true },
-  // Runtime keys are set in the Cloudflare dashboard (Settings → Variables and Secrets), never here.
+  // Non-secret settings. Keys are set in the Cloudflare dashboard (Settings → Variables and Secrets), never here.
+  "vars": {
+    "EMAIL_FROM": "The Auto Surgeon <customers@theautosurgeon.co.uk>"
+  },
   // keep_vars stops a deploy from wiping any plain-text variables added there.
   "keep_vars": true
 }
