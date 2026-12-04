@@ -64,7 +64,7 @@ Pushes to the production branch deploy automatically through **Workers Builds**.
 - **Build variables** (inlined into the app at build time): `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
   `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_SUPABASE_URL` come from the committed `.env.production`.
 - **Runtime secrets** (Worker → Settings → Variables and Secrets): `SUPABASE_SERVICE_ROLE_KEY`, `AUTH_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM` (and the SumUp/cron keys in later phases).
-- The custom domain `pos.theautosurgeon.co.uk` is set in `wrangler.jsonc`; the `*.workers.dev` address is switched off.
+- The custom domain `pos.theautosurgeon.co.uk` is attached in the dashboard (Worker → Settings → Domains & Routes → Add → Custom domain); the `*.workers.dev` address is switched off in `wrangler.jsonc`.
 
 `npm run preview` builds and runs the Worker locally in Cloudflare's runtime (runtime values come from `.dev.vars`).
 Don't run `npm run deploy` from a machine with a `.env.local`: OpenNext bakes local `.env` files into the bundle. Let GitHub deploy instead.

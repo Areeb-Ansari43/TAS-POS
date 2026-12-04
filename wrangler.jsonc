@@ -8,8 +8,8 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
-  // The POS lives at pos.theautosurgeon.co.uk. Cloudflare creates the DNS record and certificate.
-  "routes": [{ "pattern": "pos.theautosurgeon.co.uk", "custom_domain": true }],
+  // The custom domain (pos.theautosurgeon.co.uk) is attached in the dashboard:
+  // Worker → Settings → Domains & Routes. The CI build token can't look up DNS zones.
   // Turn off the public *.workers.dev address so the only way in is your own domain.
   "workers_dev": false,
   "preview_urls": false,
