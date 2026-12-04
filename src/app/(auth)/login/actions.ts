@@ -206,15 +206,33 @@ async function signIn(formData: FormData): Promise<FormState> {
   const userId = data.user.id;
   const sessionId = String(decodeJwtPayload(data.session.access_token).session_id ?? "");
   const admin = createAdminClient();
-  const { data: profile } = await admin
+  const { data: profile, error: profileError } = await admin
     .from("staff_profiles")
     .select("name, email, active")
     .eq("id", userId)
     .maybeSingle();
 
-  if (!profile || !profile.active || !sessionId) {
+  if (profileError) {
+    // The server can't read staff accounts: almost always a wrong SUPABASE_SERVICE_ROLE_KEY.
+    console.error("[auth] staff profile lookup failed", profileError.code, profileError.message);
     await supabase.auth.signOut();
-    await audit("auth.login_failed", "staff", userId, userId, { ip, reason: "not_active_staff" });
+    throw new ConfigError(
+      `The server can't read staff accounts (Supabase said: ${profileError.message}). Check that SUPABASE_SERVICE_ROLE_KEY is the secret key (sb_secret_…) from the same Supabase project.`,
+    );
+  }
+  if (!sessionId) {
+    console.error("[auth] access token has no session_id claim");
+    await supabase.auth.signOut();
+    return { error: "Supabase didn't return a sign-in session. Try again in a moment." };
+  }
+  if (!profile) {
+    await supabase.auth.signOut();
+    await audit("auth.login_failed", "staff", userId, userId, { ip, reason: "no_staff_profile" });
+    return { error: "This login isn't set up as a staff account yet. Ask the owner to add you in Settings → Staff." };
+  }
+  if (!profile.active) {
+    await supabase.auth.signOut();
+    await audit("auth.login_failed", "staff", userId, userId, { ip, reason: "staff_switched_off" });
     return { error: "This account can't use the till. Ask the owner to switch it on." };
   }
 
