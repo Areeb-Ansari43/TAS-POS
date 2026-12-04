@@ -169,3 +169,17 @@
 @media print {
   html { color-scheme: light; }
 }
+
+/* Installed-app feel: no grey tap flash, no rubber-band bounce or pull-to-refresh. */
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  @media (display-mode: standalone) {
+    html,
+    body {
+      overscroll-behavior: none;
+    }
+  }
+}

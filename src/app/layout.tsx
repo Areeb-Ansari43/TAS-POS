@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed, JetBrains_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { PwaProvider } from "@/components/pwa/pwa-provider";
 import "./globals.css";
 
 const barlow = Barlow({
@@ -27,8 +28,10 @@ const jetbrains = JetBrains_Mono({
 export const metadata: Metadata = {
   title: { default: "The Auto Surgeon POS", template: "%s · The Auto Surgeon" },
   description: "Point of sale, job cards and invoicing for The Auto Surgeon.",
+  applicationName: "The Auto Surgeon POS",
+  formatDetection: { telephone: false, email: false, address: false },
   robots: { index: false, follow: false },
-  appleWebApp: { capable: true, title: "Auto Surgeon", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "Auto Surgeon", statusBarStyle: "black" },
 };
 
 export const viewport: Viewport = {
@@ -41,7 +44,8 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en-GB" className={`dark ${barlow.variable} ${barlowCondensed.variable} ${jetbrains.variable}`}>
-      <body className="min-h-dvh font-sans">
+      <body className="min-h-dvh pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] font-sans">
+        <PwaProvider />
         <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
         <Toaster />
       </body>

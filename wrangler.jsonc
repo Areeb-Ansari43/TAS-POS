@@ -6,7 +6,9 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
     "directory": ".open-next/assets",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    // Serve /offline.html exactly as named (no pretty-URL redirects).
+    "html_handling": "none"
   },
   // The custom domain (pos.theautosurgeon.co.uk) is attached in the dashboard:
   // Worker → Settings → Domains & Routes. The CI build token can't look up DNS zones.

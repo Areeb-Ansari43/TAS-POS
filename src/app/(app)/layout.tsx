@@ -28,7 +28,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <Nav />
           </Suspense>
         </div>
-        <div className="hidden border-t border-sidebar-border px-5 py-4 lg:block">
+        <div className="hidden border-t border-sidebar-border px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:block">
           <LiveClock className="text-lg" showDate={false} />
           <p className="text-xs text-muted-foreground">Europe/London</p>
         </div>
@@ -43,7 +43,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </Suspense>
           </div>
         </header>
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
+        <main className="flex-1 px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:pt-8">{children}</main>
       </div>
     </div>
   );

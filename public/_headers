@@ -1,0 +1,7 @@
+# Cloudflare static asset headers. The service worker must always be re-checked
+# so updates reach installed apps straight away.
+/sw.js
+  Cache-Control: no-cache
+  Service-Worker-Allowed: /
+/offline.html
+  Cache-Control: no-cache
