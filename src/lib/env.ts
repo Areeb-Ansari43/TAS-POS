@@ -5,11 +5,23 @@ import "server-only";
  * (e.g. Resend in development) only matters when that feature is used.
  * Nothing in here is ever sent to the browser.
  */
-function required(name: string): string {
-  const v = process.env[name];
+/** A setting the server needs is missing or wrong. Its message is safe to show (names only, never values). */
+export class ConfigError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ConfigError";
+  }
+}
+
+function required(name: string, value: string | undefined = process.env[name]): string {
+  const v = value;
   if (!v) {
-    throw new Error(
-      `Missing environment variable ${name}. Copy .env.example to .env.local and fill it in.`,
+    throw new ConfigError(
+      `The server setting ${name} is missing. ${
+        name.startsWith("NEXT_PUBLIC_")
+          ? "Add it in Cloudflare under Settings → Build → Variables and secrets, then retry the build"
+          : "Add it in Cloudflare under Settings → Variables and Secrets"
+      } (or in .env.local when running locally).`,
     );
   }
   return v;
@@ -17,10 +29,12 @@ function required(name: string): string {
 
 export const env = {
   get supabaseUrl() {
-    return required("NEXT_PUBLIC_SUPABASE_URL");
+    // NEXT_PUBLIC_* must be read with a literal name so Next builds the value in:
+    // on Cloudflare they're only available while the app is being built.
+    return required("NEXT_PUBLIC_SUPABASE_URL", process.env.NEXT_PUBLIC_SUPABASE_URL);
   },
   get supabaseAnonKey() {
-    return required("NEXT_PUBLIC_SUPABASE_ANON_KEY");
+    return required("NEXT_PUBLIC_SUPABASE_ANON_KEY", process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
   },
   get supabaseServiceRoleKey() {
     return required("SUPABASE_SERVICE_ROLE_KEY");
@@ -28,7 +42,7 @@ export const env = {
   /** 32+ random chars. Signs 2FA cookies and hashes one-time codes. */
   get authSecret() {
     const v = required("AUTH_SECRET");
-    if (v.length < 32) throw new Error("AUTH_SECRET must be at least 32 characters long.");
+    if (v.length < 32) throw new ConfigError("The server setting AUTH_SECRET is too short. It must be at least 32 characters.");
     return v;
   },
   get resendApiKey() {

@@ -1,11 +1,11 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { env } from "@/lib/env";
+import { ConfigError, env } from "@/lib/env";
 import { audit } from "@/lib/audit";
 import { describeDevice, requestMeta } from "@/lib/request-meta";
 import { generateCode, hmacHex, randomToken, safeEqual, sha256Hex } from "@/lib/auth/crypto";
@@ -35,6 +35,25 @@ export type FormState = {
 } | null;
 
 const NEXT_COOKIE = "tas_next";
+
+/**
+ * Turns an unexpected crash into a message on the form instead of a blank error page.
+ * Redirects pass straight through. Setting problems name the missing setting (never its value).
+ */
+async function safely(step: string, run: () => Promise<FormState>): Promise<FormState> {
+  try {
+    return await run();
+  } catch (e) {
+    unstable_rethrow(e);
+    if (e instanceof ConfigError) {
+      console.error(`[auth] ${step}: ${e.message}`);
+      return { error: `The till isn't set up correctly. ${e.message}` };
+    }
+    const ref = crypto.randomUUID().slice(0, 8).toUpperCase();
+    console.error(`[auth] ${step} failed (ref ${ref})`, e);
+    return { error: `Something went wrong signing in (ref ${ref}). Try again, and if it keeps happening tell the owner.` };
+  }
+}
 
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email address."),
@@ -155,7 +174,7 @@ async function currentSession() {
 // ---------------------------------------------------------------------------
 export async function signInAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const typedEmail = String(formData.get("email") ?? "").slice(0, 200);
-  const result = await signIn(formData);
+  const result = await safely("sign-in", () => signIn(formData));
   return result ? { ...result, email: typedEmail } : result;
 }
 
@@ -239,6 +258,10 @@ async function signIn(formData: FormData): Promise<FormState> {
 const codeSchema = z.string().regex(/^\d{6}$/, "Enter the 6-digit code from the email.");
 
 export async function verifyCodeAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  return safely("verify code", () => verifyCode(formData));
+}
+
+async function verifyCode(formData: FormData): Promise<FormState> {
   const session = await currentSession();
   if (!session) redirect("/login");
 
@@ -317,6 +340,10 @@ export async function verifyCodeAction(_prev: FormState, formData: FormData): Pr
 }
 
 export async function resendCodeAction(_prev: FormState): Promise<FormState> {
+  return safely("resend code", resendCode);
+}
+
+async function resendCode(): Promise<FormState> {
   const session = await currentSession();
   if (!session) redirect("/login");
 
