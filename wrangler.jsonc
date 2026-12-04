@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tas-pos",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  // The POS lives at pos.theautosurgeon.co.uk. Cloudflare creates the DNS record and certificate.
+  "routes": [{ "pattern": "pos.theautosurgeon.co.uk", "custom_domain": true }],
+  // Turn off the public *.workers.dev address so the only way in is your own domain.
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  // Runtime keys are set in the Cloudflare dashboard (Settings → Variables and Secrets), never here.
+  // keep_vars stops a deploy from wiping any plain-text variables added there.
+  "keep_vars": true
+}

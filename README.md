@@ -1,6 +1,6 @@
 # The Auto Surgeon — POS
 
-Point of sale, job cards and invoicing for The Auto Surgeon. Next.js (App Router) + TypeScript, Tailwind + shadcn/ui, Supabase (Postgres, Auth, Storage), Resend email, SumUp Solo (from phase 4), hosted on Vercel.
+Point of sale, job cards and invoicing for The Auto Surgeon. Next.js (App Router) + TypeScript, Tailwind + shadcn/ui, Supabase (Postgres, Auth, Storage), Resend email, SumUp Solo (from phase 4), hosted on Cloudflare Workers (via OpenNext) at pos.theautosurgeon.co.uk.
 
 | Sign in | Emailed code | Dashboard | Settings |
 |---|---|---|---|
@@ -55,8 +55,21 @@ npm run dev
 ```
 Open http://localhost:3000, sign in, enter the emailed code, then fill in **Settings**.
 
-### 5. Vercel
-Import the repo, add the same environment variables (set `NEXT_PUBLIC_SITE_URL` to your live URL) and deploy.
+### 5. Cloudflare (live site)
+The app runs on Cloudflare Workers through the OpenNext adapter (`wrangler.jsonc`, `open-next.config.ts`).
+Pushes to the production branch deploy automatically through **Workers Builds**.
+
+- **Build command:** `npx opennextjs-cloudflare build`
+- **Deploy command:** `npx opennextjs-cloudflare deploy`
+- **Build variables** (inlined into the app at build time): `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+  `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_SUPABASE_URL` come from the committed `.env.production`.
+- **Runtime secrets** (Worker → Settings → Variables and Secrets): `SUPABASE_SERVICE_ROLE_KEY`, `AUTH_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM` (and the SumUp/cron keys in later phases).
+- The custom domain `pos.theautosurgeon.co.uk` is set in `wrangler.jsonc`; the `*.workers.dev` address is switched off.
+
+`npm run preview` builds and runs the Worker locally in Cloudflare's runtime (runtime values come from `.dev.vars`).
+Don't run `npm run deploy` from a machine with a `.env.local`: OpenNext bakes local `.env` files into the bundle. Let GitHub deploy instead.
+
+Cache Components is off because OpenNext doesn't support it on Workers yet. Every page renders per request for the signed-in user anyway.
 
 ## Local development with the Supabase CLI (optional, needs Docker)
 ```bash
