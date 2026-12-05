@@ -15,7 +15,7 @@ import { JOB_LIST_SELECT, JobList, type JobListItem } from "@/components/records
 import { EmptyState } from "@/components/records/empty-state";
 import { requireStaff } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { formatDate, formatDateTime, formatMileage, vehicleTitle, type Vehicle } from "@/lib/records";
+import { formatDate, formatDateTime, formatMileage, MOT_RESULT_LABELS, vehicleTitle, type MotRecord, type Vehicle } from "@/lib/records";
 import { RefreshLookupButton, VehicleForm } from "./vehicle-form";
 
 export const metadata: Metadata = { title: "Vehicle" };
@@ -35,7 +35,7 @@ async function VehicleDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const supabase = await createClient();
-  const [{ data }, { data: jobs, error: jobsError }] = await Promise.all([
+  const [{ data }, { data: jobs, error: jobsError }, { data: ourMots }] = await Promise.all([
     supabase.from("vehicles").select("*, customer:customers(id, name, phone, email, postcode)").eq("id", id).maybeSingle(),
     supabase
       .from("jobs")
@@ -43,10 +43,12 @@ async function VehicleDetail({ params }: { params: Promise<{ id: string }> }) {
       .eq("vehicle_id", id)
       .order("date_in", { ascending: false })
       .limit(50),
+    supabase.from("mot_records").select("*, job:jobs(job_number)").eq("vehicle_id", id).order("test_date", { ascending: false }).limit(30),
   ]);
   if (!data) notFound();
   const v = data as Vehicle & { customer: Owner | null };
   const tests = v.mot_tests ?? [];
+  const ours = (ourMots ?? []) as (MotRecord & { job: { job_number: string } | null })[];
 
   return (
     <div className="animate-rise">
@@ -96,9 +98,19 @@ async function VehicleDetail({ params }: { params: Promise<{ id: string }> }) {
               <JobList jobs={jobs as unknown as JobListItem[]} show="customer" />
             )}
           </Section>
-          <Section title="MOT history" description={v.looked_up_at ? `From DVSA, checked ${formatDateTime(v.looked_up_at)}.` : "Appears here once MOT lookups are set up."}>
+          <Section
+            title="MOT history"
+            description={[ours.length ? "MOTs done here are marked “Our MOT”." : null, v.looked_up_at ? `DVSA history checked ${formatDateTime(v.looked_up_at)}.` : "DVSA history appears once MOT lookups are set up."].filter(Boolean).join(" ")}
+          >
+            {ours.length > 0 && (
+              <ol className="mb-3 grid gap-3">
+                {ours.map((m) => (
+                  <OurMot key={m.id} m={m} />
+                ))}
+              </ol>
+            )}
             {!tests.length ? (
-              <EmptyState icon={GaugeIcon} title="No MOT history" className="py-8" />
+              !ours.length && <EmptyState icon={GaugeIcon} title="No MOT history" description="Mark a job card as an MOT and record the result: it shows here." className="py-8" />
             ) : (
               <ol className="grid gap-3">
                 {tests.slice(0, 12).map((t, i) => {
@@ -152,5 +164,49 @@ async function VehicleDetail({ params }: { params: Promise<{ id: string }> }) {
         </div>
       </div>
     </div>
+  );
+}
+
+function OurMot({ m }: { m: MotRecord & { job: { job_number: string } | null } }) {
+  const variant = m.result === "fail" ? "destructive" : m.result === "pass" ? "success" : "warning";
+  return (
+    <li className="relative overflow-hidden rounded-xl border border-primary/30 bg-primary/5 p-4">
+      <span className="absolute inset-y-0 left-0 w-1 bg-primary" aria-hidden />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="flex items-center gap-2 font-semibold">
+          {formatDate(m.test_date)}
+          <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-extrabold tracking-wider text-primary-foreground uppercase">Our MOT</span>
+        </p>
+        <Badge variant={variant}>{MOT_RESULT_LABELS[m.result]}</Badge>
+      </div>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {m.mileage !== null ? formatMileage(m.mileage) : "Mileage not recorded"}
+        {m.expiry_date && ` · valid until ${formatDate(m.expiry_date)}`}
+        {m.certificate_number && ` · cert ${m.certificate_number}`}
+        {m.job && (
+          <>
+            {" · "}
+            <Link href={`/jobs/${m.job_id}`} className="font-medium text-foreground underline-offset-4 hover:underline">
+              {m.job.job_number}
+            </Link>
+          </>
+        )}
+      </p>
+      {(m.failure_reasons || m.advisories) && (
+        <ul className="mt-3 grid gap-1.5 text-sm">
+          {[...(m.failure_reasons ?? "").split("\n").map((t) => ({ t, fail: true })), ...(m.advisories ?? "").split("\n").map((t) => ({ t, fail: false }))]
+            .filter((x) => x.t.trim())
+            .map((x, i) => (
+              <li key={i} className="flex gap-2">
+                <AlertTriangleIcon className={x.fail ? "mt-0.5 size-4 shrink-0 text-destructive" : "mt-0.5 size-4 shrink-0 text-warning"} />
+                <span>
+                  <span className="font-semibold">{x.fail ? "Fail: " : "Advisory: "}</span>
+                  {x.t}
+                </span>
+              </li>
+            ))}
+        </ul>
+      )}
+    </li>
   );
 }

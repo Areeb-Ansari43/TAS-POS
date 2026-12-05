@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Field, fieldProps } from "@/components/form/field";
 import { keepValuesOnSubmit } from "@/components/form/submit";
+import { MotSwitch } from "@/components/records/mot-switch";
 import { KeepCarField } from "@/components/records/keep-car-field";
 import { JOB_STATUS_LABELS, jobCategory, type JobStatus } from "@/lib/jobs";
 import type { Job } from "@/lib/records";
@@ -149,7 +150,8 @@ export function JobDetailsForm({ job, locked }: { job: Job; locked: boolean }) {
         <Field id="mileage_in" label="Mileage in" error={fe.mileage_in}>
           <Input {...fieldProps("mileage_in", fe.mileage_in)} defaultValue={job.mileage_in ?? ""} inputMode="numeric" autoComplete="off" />
         </Field>
-        <div className="sm:col-span-2">
+        <div className="grid gap-3 sm:col-span-2">
+          <MotSwitch defaultOn={job.is_mot} disabled={locked} />
           <KeepCarField defaultDate={job.keep_until} error={fe.keep_until} disabled={locked} />
         </div>
         <Field id="internal_notes" label="Internal notes" hint="Only staff see these." className="sm:col-span-2">

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowRightLeftIcon, BanknoteIcon, CheckCircle2Icon, FileTextIcon, MessageSquareIcon, PlusCircleIcon, PrinterIcon, ReceiptIcon, UserIcon, XCircleIcon } from "lucide-react";
+import { ClipboardCheckIcon, ArrowRightLeftIcon, BanknoteIcon, CheckCircle2Icon, FileTextIcon, MessageSquareIcon, PlusCircleIcon, PrinterIcon, ReceiptIcon, UserIcon, XCircleIcon } from "lucide-react";
 import { Section } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +16,8 @@ import { requireStaff } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { formatPence } from "@/lib/money";
 import { JOB_STATUS_LABELS } from "@/lib/jobs";
-import { formatDate, formatDateTime, formatMileage, friendlyDay, vehicleTitle, type Customer, type Job, type JobEvent, type Vehicle } from "@/lib/records";
+import { formatDate, formatDateTime, formatMileage, friendlyDay, vehicleTitle, type Customer, type Job, type JobEvent, type MotRecord, type Vehicle } from "@/lib/records";
+import { MotPanel } from "./mot-panel";
 import { JobDetailsForm, JobStatusControls, NewEstimateButton, NoteForm } from "./job-controls";
 
 export const metadata: Metadata = { title: "Job card" };
@@ -56,7 +57,7 @@ async function JobDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const supabase = await createClient();
-  const [{ data }, { data: events }, { data: estimates }, { data: team }, { data: invoices }] = await Promise.all([
+  const [{ data }, { data: events }, { data: estimates }, { data: team }, { data: invoices }, { data: mot }] = await Promise.all([
     supabase.from("jobs").select("*, vehicle:vehicles(*), customer:customers(*)").eq("id", id).maybeSingle(),
     supabase.from("job_events").select("*").eq("job_id", id).order("created_at", { ascending: false }).limit(100),
     supabase
@@ -72,6 +73,7 @@ async function JobDetail({ params }: { params: Promise<{ id: string }> }) {
       .eq("job_id", id)
       .eq("kind", "invoice")
       .order("created_at", { ascending: false }),
+    supabase.from("mot_records").select("*").eq("job_id", id).maybeSingle(),
   ]);
   if (!data) notFound();
   const job = data as Job & { vehicle: Vehicle; customer: Customer };
@@ -135,6 +137,11 @@ async function JobDetail({ params }: { params: Promise<{ id: string }> }) {
                   </Link>
                 ))}
               </div>
+            </Section>
+          )}
+          {(job.is_mot || mot) && (
+            <Section title="MOT" description={mot ? undefined : "Record the result once the test is done. A pass moves the car's MOT expiry forward."}>
+              <MotPanel jobId={job.id} record={(mot as MotRecord | null) ?? null} mileageIn={job.mileage_in} currentExpiry={job.vehicle.mot_expiry_date} locked={job.status === "cancelled"} />
             </Section>
           )}
           <Section title="Estimates" description="A price for the customer to agree before the work. Once they approve, its lines are copied onto the invoice when you complete the job.">
@@ -212,6 +219,8 @@ async function JobDetail({ params }: { params: Promise<{ id: string }> }) {
                     ? MessageSquareIcon
                     : e.kind === "created"
                       ? PlusCircleIcon
+                      : e.kind === "mot"
+                        ? ClipboardCheckIcon
                       : e.kind === "payment"
                         ? BanknoteIcon
                         : e.kind.startsWith("invoice")

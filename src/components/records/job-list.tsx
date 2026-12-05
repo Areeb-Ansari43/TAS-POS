@@ -16,13 +16,14 @@ export type JobListItem = {
   fault_description: string | null;
   date_in: string;
   keep_until?: string | null;
+  is_mot?: boolean;
   vehicle?: { reg: string; make: string | null; model: string | null } | null;
   customer?: { name: string } | null;
   invoices?: JobInvoiceSummary[] | null;
 };
 
 export const JOB_LIST_SELECT =
-  "id, job_number, status, fault_description, date_in, keep_until, vehicle:vehicles(reg, make, model), customer:customers(name), invoices(id, kind, status, total_pence, balance_due_pence)";
+  "id, job_number, status, fault_description, date_in, keep_until, is_mot, vehicle:vehicles(reg, make, model), customer:customers(name), invoices(id, kind, status, total_pence, balance_due_pence)";
 
 /** The job's live invoice, if it has one. */
 export function liveInvoice(j: JobListItem) {
@@ -56,6 +57,7 @@ export function JobList({ jobs, show = "both", className }: { jobs: JobListItem[
                 </p>
                 <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
                   <span>In {friendlyDay(j.date_in)}</span>
+                  {j.is_mot && <span className="rounded-md bg-emerald-400/15 px-1.5 py-0.5 text-[11px] font-bold tracking-wider text-emerald-300 uppercase">MOT</span>}
                   {show !== "customer" && j.fault_description && <span className="max-w-[28ch] truncate">{j.fault_description}</span>}
                   <KeepBadge keepUntil={j.keep_until ?? null} status={j.status} />
                 </p>

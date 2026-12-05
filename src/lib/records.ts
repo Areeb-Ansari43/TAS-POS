@@ -51,6 +51,7 @@ export type Job = {
   date_ready: string | null;
   promised_at: string | null;
   keep_until: string | null;
+  is_mot: boolean;
   internal_notes: string | null;
   collected_at: string | null;
   cancelled_reason: string | null;
@@ -60,7 +61,7 @@ export type Job = {
 
 export type JobEvent = {
   id: number;
-  kind: "created" | "status" | "note" | "estimate_issued" | "estimate_approved" | "estimate_declined" | "invoice_issued" | "payment" | "invoice_void";
+  kind: "created" | "status" | "note" | "estimate_issued" | "estimate_approved" | "estimate_declined" | "invoice_issued" | "payment" | "invoice_void" | "refund" | "mot";
   from_status: JobStatus | null;
   to_status: JobStatus | null;
   note: string | null;
@@ -245,4 +246,21 @@ export const PAYMENT_METHOD_LABELS: Record<Payment["method"], string> = {
   card_manual: "Card (other terminal)",
   cash: "Cash",
   bank_transfer: "Bank transfer",
+};
+
+export type MotResult = "pass" | "pass_advisories" | "fail";
+export const MOT_RESULT_LABELS: Record<MotResult, string> = { pass: "Pass", pass_advisories: "Pass with advisories", fail: "Fail" };
+export type MotRecord = {
+  id: string;
+  job_id: string;
+  vehicle_id: string;
+  test_date: string;
+  result: MotResult;
+  expiry_date: string | null;
+  mileage: number | null;
+  certificate_number: string | null;
+  advisories: string | null;
+  failure_reasons: string | null;
+  tester: string | null;
+  created_at: string;
 };

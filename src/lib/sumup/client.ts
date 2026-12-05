@@ -220,6 +220,34 @@ export async function getTransaction(merchantCode: string, by: { client_transact
   }
 }
 
+export type HistoryItem = {
+  transaction_id?: string;
+  transaction_code?: string;
+  amount?: number;
+  currency?: string;
+  timestamp?: string;
+  status?: string;
+  type?: string;
+  payment_type?: string;
+  refunded_amount?: number;
+  card_type?: string;
+};
+
+/** Every transaction created in [oldest, newest), following SumUp's "next" links (at most 10 pages of 100). */
+export async function listTransactions(merchantCode: string, oldest: string, newest: string): Promise<HistoryItem[]> {
+  const base = `/v2.1/merchants/${enc(merchantCode)}/transactions/history`;
+  let query = new URLSearchParams({ limit: "100", order: "ascending", oldest_time: oldest, newest_time: newest }).toString();
+  const out: HistoryItem[] = [];
+  for (let page = 0; page < 10; page++) {
+    const r = await call<{ items?: HistoryItem[]; links?: { rel: string; href: string }[] }>("GET", `${base}?${query}`, undefined, 15000);
+    out.push(...(r.items ?? []));
+    const next = (r.links ?? []).find((l) => l.rel === "next")?.href;
+    if (!next || !(r.items ?? []).length) break;
+    query = next.replace(/^\?/, "");
+  }
+  return out;
+}
+
 /** Full refund when amountPence is omitted. SumUp answers 201 with an empty body. */
 export function refundTransaction(merchantCode: string, transactionId: string, amountPence?: number) {
   return call<unknown>(

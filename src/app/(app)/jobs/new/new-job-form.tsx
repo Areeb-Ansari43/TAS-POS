@@ -13,6 +13,7 @@ import { Field, fieldProps, Section } from "@/components/form/field";
 import { keepValuesOnSubmit } from "@/components/form/submit";
 import { CustomerPicker, type PickedCustomer } from "@/components/records/customer-picker";
 import { VehicleStatusChips } from "@/components/records/vehicle-status";
+import { MotSwitch } from "@/components/records/mot-switch";
 import { KeepCarField } from "@/components/records/keep-car-field";
 import { formatReg, normaliseReg } from "@/lib/reg";
 import { vehicleTitle } from "@/lib/records";
@@ -254,7 +255,8 @@ export function NewJobForm({ initialReg, initialCustomer }: { initialReg: string
             <Field id="start" label="Where are we at?" className="sm:col-span-2" hint="Completed opens the invoice straight away, ready to take payment.">
               <StartChoice />
             </Field>
-            <div className="sm:col-span-2">
+            <div className="grid gap-3 sm:col-span-2">
+              <MotSwitch />
               <KeepCarField error={fe.keep_until} />
             </div>
             <Field id="internal_notes" label="Internal notes" hint="Only staff see these." className="sm:col-span-2">

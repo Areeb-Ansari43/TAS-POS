@@ -103,6 +103,7 @@ export async function createJobAction(_prev: ActionResult, fd: FormData): Promis
   const supabase = await createClient();
   const { data: jobId, error } = await supabase.rpc("create_job", { p: payload });
   if (error || !jobId) return { error: friendlyDbError(error) };
+  if (fd.get("is_mot") === "on") await supabase.from("jobs").update({ is_mot: true }).eq("id", jobId);
   await audit("job.create", "job", jobId as string, staff.id, { reg: payload.reg, new_customer: !customerId });
   revalidatePath("/jobs");
   if (completeNow) {
@@ -156,6 +157,7 @@ export async function updateJobAction(_prev: ActionResult, fd: FormData): Promis
       work_carried_out: blank(fd.get("work_carried_out")),
       mileage_in: mileage.value,
       keep_until: keep.value,
+      is_mot: fd.get("is_mot") === "on",
       internal_notes: blank(fd.get("internal_notes")),
     })
     .eq("id", id);
@@ -234,4 +236,50 @@ export async function completeJobAction(jobId: string): Promise<ActionResult> {
   await audit("invoice.create", "invoice", id as string, staff.id, { job: jobId });
   revalidatePath(`/jobs/${jobId}`);
   redirect(`/invoices/${id}`);
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Records (or corrects) the MOT result for a job. The database checks the rules again. */
+export async function recordMotAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const staff = await getStaff();
+  if (!staff) return { error: SIGN_IN };
+  const jobId = blank(fd.get("job_id"));
+  if (!jobId || !UUID.test(jobId)) return { error: "Job not found." };
+  const errors: Record<string, string> = {};
+  const result = String(fd.get("result") ?? "");
+  if (!["pass", "pass_advisories", "fail"].includes(result)) errors.result = "Pick the result.";
+  const testDate = blank(fd.get("test_date"));
+  if (!testDate || !DAY.test(testDate)) errors.test_date = "Enter the test date.";
+  const expiry = blank(fd.get("expiry_date"));
+  if (result !== "fail") {
+    if (!expiry || !DAY.test(expiry)) errors.expiry_date = "Enter the new MOT expiry date.";
+    else if (testDate && expiry <= testDate) errors.expiry_date = "The expiry must be after the test date.";
+  }
+  const failure = blank(fd.get("failure_reasons"));
+  if (result === "fail" && !failure) errors.failure_reasons = "Enter what it failed on.";
+  const mileage = checkInt(blank(fd.get("mileage")), "mileage", 0, 2_000_000);
+  if (mileage.error) errors.mileage = mileage.error;
+  const cert = blank(fd.get("certificate_number"));
+  if (cert && cert.length > 40) errors.certificate_number = "That's too long for a certificate number.";
+  if (Object.keys(errors).length) return { fieldErrors: errors, error: "Check the highlighted fields." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("record_mot_result", {
+    p_job_id: jobId,
+    p: {
+      result,
+      test_date: testDate,
+      expiry_date: result === "fail" ? null : expiry,
+      mileage: mileage.value,
+      certificate_number: cert,
+      advisories: result === "pass_advisories" ? blank(fd.get("advisories")) : null,
+      failure_reasons: result === "fail" ? failure : null,
+      tester: blank(fd.get("tester")),
+    },
+  });
+  if (error) return { error: friendlyDbError(error) };
+  await audit("job.mot", "job", jobId, staff.id, { result });
+  revalidatePath(`/jobs/${jobId}`);
+  return { ok: true, savedAt: Date.now(), data: undefined };
 }

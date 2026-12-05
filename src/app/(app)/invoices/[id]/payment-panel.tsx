@@ -2,7 +2,7 @@
 
 import { useCallback, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { BanknoteIcon, Building2Icon, CreditCardIcon, LoaderCircleIcon, BanIcon } from "lucide-react";
+import { BanknoteIcon, Building2Icon, CheckIcon, CreditCardIcon, LoaderCircleIcon, BanIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,10 +16,10 @@ import { CardPayment, type CardSetup, type ResumeCard } from "./card-payment";
 
 type Method = "cash" | "bank_transfer" | "card";
 
-const METHODS: { id: Method; label: string; icon: typeof BanknoteIcon; note?: string }[] = [
-  { id: "card", label: "Card", icon: CreditCardIcon, note: "SumUp Solo" },
-  { id: "cash", label: "Cash", icon: BanknoteIcon },
-  { id: "bank_transfer", label: "Bank transfer", icon: Building2Icon },
+const METHODS: { id: Method; label: string; icon: typeof BanknoteIcon; note: string; accent: string }[] = [
+  { id: "card", label: "Card", icon: CreditCardIcon, note: "Tap, chip or Apple Pay on the SumUp reader", accent: "from-primary/25" },
+  { id: "cash", label: "Cash", icon: BanknoteIcon, note: "Notes and coins. Works out the change", accent: "from-emerald-400/25" },
+  { id: "bank_transfer", label: "Bank transfer", icon: Building2Icon, note: "Only once it shows in the bank", accent: "from-sky-400/25" },
 ];
 
 /** Notes the customer is likely to hand over for a given amount. */
@@ -98,9 +98,13 @@ export function PaymentPanel({
   return (
     <div className="relative grid gap-4">
       {burst > 0 && <Burst key={burst} />}
-      <div role="radiogroup" aria-label="Payment method" className="grid grid-cols-3 gap-2">
-        {METHODS.map((m) => {
+      <p className="flex items-center gap-2 text-xs font-bold tracking-[0.16em] text-muted-foreground uppercase">
+        <span className="grid size-5 place-items-center rounded-full bg-primary text-[11px] text-primary-foreground">1</span> How is the customer paying?
+      </p>
+      <div role="radiogroup" aria-label="Payment method" className="grid gap-2">
+        {METHODS.map((m, i) => {
           const active = method === m.id;
+          const off = m.id === "card" && !card.ready;
           return (
             <button
               key={m.id}
@@ -108,18 +112,37 @@ export function PaymentPanel({
               role="radio"
               aria-checked={active}
               onClick={() => setMethod(m.id)}
+              style={{ animationDelay: `${i * 50}ms` }}
               className={cn(
-                "group relative grid min-h-20 place-items-center gap-1 rounded-xl border p-2 text-center text-sm font-semibold transition-all duration-200 active:scale-95",
-                active ? "border-primary bg-primary/12 text-foreground shadow-[0_0_0_1px_var(--color-primary),0_8px_30px_-10px_var(--color-primary)]" : "bg-black/20 text-muted-foreground hover:border-white/20 hover:text-foreground",
+                "group animate-rise relative flex items-center gap-3.5 overflow-hidden rounded-2xl border py-3 pr-12 pl-3 text-left transition-[border-color,box-shadow,transform,background-color] duration-200 ease-[var(--ease-out)] active:scale-[0.98]",
+                active ? "border-primary bg-card shadow-[0_0_0_1px_var(--color-primary),0_12px_34px_-14px_var(--color-primary)]" : "bg-black/20 hover:translate-x-0.5 hover:border-white/20",
               )}
             >
-              <m.icon className={cn("size-6 transition-transform duration-300", active && "scale-110 text-primary")} />
-              {m.label}
-              {m.note && <span className="text-[10px] font-medium text-muted-foreground">{m.note}</span>}
+              <span aria-hidden className={cn("pointer-events-none absolute inset-0 bg-gradient-to-br to-transparent opacity-0 transition-opacity duration-300", m.accent, active && "opacity-100")} />
+              <span className={cn("relative grid size-11 shrink-0 place-items-center rounded-xl transition-[background-color,color,transform] duration-300", active ? "scale-105 bg-primary text-primary-foreground" : "bg-white/6 text-muted-foreground group-hover:text-foreground")}>
+                <m.icon className="size-6" />
+              </span>
+              <span className="relative grid min-w-0 gap-0.5">
+                <span className={cn("text-base font-bold", active ? "text-foreground" : "text-foreground/85")}>{m.label}</span>
+                <span className="truncate text-xs leading-snug text-muted-foreground sm:whitespace-normal">{off ? (pendingCard ? "Payment waiting on the reader" : "Reader not set up yet") : m.note}</span>
+              </span>
+              <span
+                aria-hidden
+                className={cn(
+                  "absolute top-1/2 right-4 grid size-6 -translate-y-1/2 place-items-center rounded-full border-2 transition-all duration-200",
+                  active ? "scale-100 border-primary bg-primary text-primary-foreground" : "scale-90 border-white/20",
+                )}
+              >
+                {active && <CheckIcon className="animate-pop size-3.5" strokeWidth={3} />}
+              </span>
             </button>
           );
         })}
       </div>
+      <p className="mt-1 flex items-center gap-2 text-xs font-bold tracking-[0.16em] text-muted-foreground uppercase">
+        <span className="grid size-5 place-items-center rounded-full bg-primary text-[11px] text-primary-foreground">2</span>
+        {method === "card" ? "Send it to the reader" : method === "cash" ? "Count the cash" : "Check the bank, then record it"}
+      </p>
 
       {method === "card" ? (
         <CardPayment
@@ -163,14 +186,18 @@ export function PaymentPanel({
               )}
             </div>
           )}
-          {method === "bank_transfer" && <p className="text-sm text-muted-foreground">Only record this once the money shows in the bank account.</p>}
+          {method === "bank_transfer" && (
+            <p className="rounded-xl border border-sky-400/30 bg-sky-400/8 px-4 py-3 text-sm text-sky-200">
+              Only record this once the money shows in the bank account. Ask the customer to use <strong className="font-mono text-foreground">{number}</strong> as the reference.
+            </p>
+          )}
         </div>
       )}
 
       {method !== "card" && (
         <Button size="xl" className="btn-shine" onClick={take} disabled={pending}>
-          {pending ? <LoaderCircleIcon className="animate-spin" /> : <BanknoteIcon />}
-          {amountPence ? `Take ${formatPence(amountPence)}` : "Take payment"}
+          {pending ? <LoaderCircleIcon className="animate-spin" /> : method === "cash" ? <BanknoteIcon /> : <Building2Icon />}
+          {amountPence ? `${method === "cash" ? "Take" : "Record"} ${formatPence(amountPence)} ${method === "cash" ? "cash" : "transfer"}` : "Take payment"}
         </Button>
       )}
     </div>

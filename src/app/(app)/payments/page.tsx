@@ -10,7 +10,8 @@ import { CountUp } from "@/components/motion/count-up";
 import { requireStaff } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { formatPence } from "@/lib/money";
-import { formatDateTime, londonDate, PAYMENT_METHOD_LABELS, type Payment } from "@/lib/records";
+import { formatDateTime, PAYMENT_METHOD_LABELS, type Payment } from "@/lib/records";
+import { londonMidnight } from "@/lib/reports";
 import { cn } from "@/lib/utils";
 import { Count } from "../jobs/category-menu";
 import { LiveRefresh } from "../jobs/live-refresh";
@@ -52,17 +53,6 @@ export default function PaymentsPage({ searchParams }: { searchParams: Promise<S
       </Suspense>
     </div>
   );
-}
-
-/** Midnight in London, n days ago, as an ISO instant. */
-function londonMidnight(daysAgo: number) {
-  const day = londonDate(new Date(Date.now() - daysAgo * 86_400_000));
-  // London is UTC+0 or +1: take the later of the two candidates that is still that London day.
-  for (const off of ["+01:00", "+00:00"]) {
-    const d = new Date(`${day}T00:00:00${off}`);
-    if (londonDate(d) === day) return d.toISOString();
-  }
-  return new Date(`${day}T00:00:00Z`).toISOString();
 }
 
 async function Payments({ searchParams }: { searchParams: Promise<SP> }) {

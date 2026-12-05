@@ -40,7 +40,7 @@ export function PwaProvider() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-x-0 top-0 z-[100] flex items-center justify-center gap-2.5 bg-warning px-4 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 text-sm font-semibold text-black shadow-lg"
+      className="animate-slide-down fixed inset-x-0 top-0 z-[100] flex items-center justify-center gap-2.5 bg-warning px-4 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 text-sm font-semibold text-black shadow-lg"
     >
       <WifiOffIcon className="size-4 shrink-0" />
       You&apos;re offline. Changes won&apos;t save until the connection is back.

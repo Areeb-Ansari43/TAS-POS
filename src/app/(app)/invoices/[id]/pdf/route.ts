@@ -1,3 +1,4 @@
+import { env } from "@/lib/env";
 import { getStaff } from "@/lib/auth/session";
 import { getSettings } from "@/lib/settings";
 import { loadInvoice } from "@/lib/invoices";
@@ -10,7 +11,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const { id } = await params;
   const [loaded, settings] = await Promise.all([loadInvoice(id), getSettings()]);
   if (!loaded) return new Response("Invoice not found.", { status: 404 });
-  const bytes = await renderInvoicePdf(loaded, settings);
+  const bytes = await renderInvoicePdf(loaded, settings, { publicUrl: `${env.siteUrl}/i/${loaded.invoice.public_token}` });
   const name = invoiceFileName(loaded.invoice.invoice_number, loaded.invoice.vehicle_reg);
   const download = new URL(req.url).searchParams.get("download") === "1";
   return new Response(bytes as BodyInit, {

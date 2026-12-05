@@ -1,3 +1,4 @@
+import { env } from "@/lib/env";
 import { loadInvoiceByToken } from "@/lib/invoices";
 import { invoiceFileName, renderInvoicePdf } from "@/lib/pdf/invoice-pdf";
 
@@ -12,7 +13,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
   const loaded = await loadInvoiceByToken(token).catch(() => null);
   if (!loaded) return new Response("This invoice link isn't valid. Ask the garage for a new one.", { status: 404, headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" } });
   // The snapshot taken when the invoice was issued holds the business details.
-  const bytes = await renderInvoicePdf(loaded, {});
+  const bytes = await renderInvoicePdf(loaded, {}, { publicUrl: `${env.siteUrl}/i/${loaded.invoice.public_token}` });
   const name = invoiceFileName(loaded.invoice.invoice_number, loaded.invoice.vehicle_reg);
   return new Response(bytes as BodyInit, {
     headers: { ...headers, "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="${name}"` },

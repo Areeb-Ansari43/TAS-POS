@@ -55,14 +55,16 @@ export function Section({
   description,
   children,
   className,
+  style,
 }: {
   title: string;
   description?: string;
   children: React.ReactNode;
   className?: string;
+  style?: React.CSSProperties;
 }) {
   return (
-    <section className={cn("rounded-2xl border bg-card p-6 hairline-top sm:p-8", className)}>
+    <section className={cn("rounded-2xl border bg-card p-6 hairline-top sm:p-8", className)} style={style}>
       <div className="mb-6">
         <h2 className="text-lg font-semibold">{title}</h2>
         {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}

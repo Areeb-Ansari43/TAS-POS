@@ -6,6 +6,7 @@ import { LiveClock } from "@/components/brand/live-clock";
 import { SidebarNav } from "@/components/shell/nav-link";
 import { PlateSearch } from "@/components/shell/plate-search";
 import { UserMenu } from "@/components/shell/user-menu";
+import { KeyboardShortcuts } from "@/components/shell/keyboard-shortcuts";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireStaff } from "@/lib/auth/session";
@@ -30,7 +31,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
         <div className="hidden border-t border-sidebar-border px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:block">
           <LiveClock className="text-lg" showDate={false} />
-          <p className="text-xs text-muted-foreground">Europe/London</p>
+          <p className="text-xs text-muted-foreground">
+            Europe/London · press <kbd className="rounded border border-white/15 bg-white/5 px-1 font-mono">?</kbd> for shortcuts
+          </p>
         </div>
       </aside>
 
@@ -51,7 +54,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
 async function Nav() {
   const staff = await requireStaff();
-  return <SidebarNav isAdmin={staff.role === "admin"} />;
+  return (
+    <>
+      <SidebarNav isAdmin={staff.role === "admin"} />
+      <KeyboardShortcuts isAdmin={staff.role === "admin"} />
+    </>
+  );
 }
 
 async function TopbarRight() {

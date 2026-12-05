@@ -9,6 +9,7 @@ import {
   FilePlus2Icon,
   ShieldAlertIcon,
   SearchIcon,
+  ClipboardCheckIcon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,6 +22,9 @@ import { jobCategory, type JobStatus } from "@/lib/jobs";
 import { CATEGORY_STYLE } from "@/components/records/job-status";
 import { CountUp } from "@/components/motion/count-up";
 import { londonDate } from "@/lib/records";
+import { formatPence } from "@/lib/money";
+import { addDays, londonDayBounds, METHOD_OF } from "@/lib/reports";
+import { Plate } from "@/components/brand/plate";
 
 export default function DashboardPage({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
   return (
@@ -41,6 +45,10 @@ export default function DashboardPage({ searchParams }: { searchParams: Promise<
         </div>
       </section>
 
+      <Suspense fallback={<Skeleton className="h-56 rounded-3xl" />}>
+        <Takings />
+      </Suspense>
+
       <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
         <div className="grid content-start gap-6">
           <Suspense fallback={<Skeleton className="h-32 rounded-2xl" />}>
@@ -50,7 +58,9 @@ export default function DashboardPage({ searchParams }: { searchParams: Promise<
             <SetupChecklist />
           </Suspense>
         </div>
-        <Roadmap />
+        <Suspense fallback={<Skeleton className="h-80 rounded-2xl" />}>
+          <MotsDue />
+        </Suspense>
       </div>
     </div>
   );
@@ -75,9 +85,7 @@ async function Greeting({ searchParams }: { searchParams: Promise<{ denied?: str
       <h1 className="font-display text-4xl font-extrabold uppercase italic sm:text-5xl">
         {greet}, {staff.name.split(" ")[0]}
       </h1>
-      <p className="mt-2 text-[15px] text-muted-foreground">
-        Takings and unpaid invoices will show here from phase 5.
-      </p>
+      <p className="mt-2 text-[15px] text-muted-foreground">Here&apos;s how today is going.</p>
     </div>
   );
 }
@@ -153,11 +161,10 @@ async function SetupChecklist() {
       label: "SumUp Solo paired",
       done: settings.sumup_reader_status !== "unpaired",
       href: "/settings?tab=reader",
-      later: "Phase 4",
     },
     { label: "Staff accounts added", done: (staffCount ?? 0) > 1, href: "/settings?tab=staff" },
   ];
-  const required = items.filter((i) => !i.optional && !i.later);
+  const required = items.filter((i) => !i.optional);
   const doneCount = required.filter((i) => i.done).length;
   const pct = Math.round((doneCount / required.length) * 100);
   const isAdmin = staff.role === "admin";
@@ -193,7 +200,6 @@ async function SetupChecklist() {
               <span className={cn("flex-1 text-[15px]", item.done && "text-muted-foreground line-through decoration-white/20")}>
                 {item.label}
               </span>
-              {item.later && !item.done && <Badge variant="secondary">{item.later}</Badge>}
               {item.optional && !item.done && <Badge variant="secondary">Optional</Badge>}
               {isAdmin && !item.done && <ArrowRightIcon className="size-4 text-muted-foreground" />}
             </>
@@ -265,36 +271,133 @@ async function WorkshopToday() {
   );
 }
 
-function Roadmap() {
-  const phases = [
-    { n: 1, name: "Foundation", detail: "Secure sign-in, settings, staff", done: true },
-    { n: 2, name: "Customers & job cards", detail: "Reg search, vehicle history, estimates", done: true },
-    { n: 3, name: "Invoices", detail: "From job cards, PDF, print, QR download", done: true },
-    { n: 4, name: "Payments", detail: "SumUp Solo, cash, transfer, refunds", done: true },
-    { n: 5, name: "Tracking & reports", detail: "Dashboard, Z-report, reconciliation" },
-    { n: 6, name: "Polish", detail: "Offline banner, shortcuts, seed data" },
+/** Today's money, split by method, with the last seven days as bars. */
+async function Takings() {
+  await requireStaff();
+  const supabase = await createClient();
+  const today = londonDate();
+  const weekStart = addDays(today, -6);
+  const { start } = londonDayBounds(weekStart);
+  const [{ data: pays }, { data: refs }] = await Promise.all([
+    supabase.from("payments").select("amount_pence, method, paid_at").in("status", ["successful", "part_refunded", "refunded"]).gte("paid_at", start),
+    supabase.from("refunds").select("amount_pence, method, completed_at").eq("status", "successful").gte("completed_at", start),
+  ]);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  const net = new Map(days.map((d) => [d, 0]));
+  const todayBy = { card: 0, cash: 0, bank_transfer: 0 };
+  for (const p of pays ?? []) {
+    const d = londonDate(p.paid_at as string);
+    net.set(d, (net.get(d) ?? 0) + p.amount_pence);
+    if (d === today) todayBy[METHOD_OF[p.method as keyof typeof METHOD_OF]] += p.amount_pence;
+  }
+  for (const r of refs ?? []) {
+    const d = londonDate(r.completed_at as string);
+    net.set(d, (net.get(d) ?? 0) - r.amount_pence);
+    if (d === today) todayBy[METHOD_OF[(r.method ?? "cash") as keyof typeof METHOD_OF]] -= r.amount_pence;
+  }
+  const todayNet = net.get(today) ?? 0;
+  const yesterday = net.get(addDays(today, -1)) ?? 0;
+  const week = [...net.values()].reduce((a, b) => a + b, 0);
+  const max = Math.max(1, ...net.values());
+  const split = [
+    { label: "Card", v: todayBy.card, dot: "bg-primary" },
+    { label: "Cash", v: todayBy.cash, dot: "bg-emerald-400" },
+    { label: "Transfer", v: todayBy.bank_transfer, dot: "bg-sky-400" },
   ];
   return (
-    <section className="rounded-2xl border bg-card p-6 hairline-top animate-rise [animation-delay:180ms] sm:p-8">
-      <h2 className="mb-6 text-lg font-semibold">Build progress</h2>
-      <ol className="relative grid gap-5 before:absolute before:top-2 before:bottom-2 before:left-[15px] before:w-px before:bg-white/10">
-        {phases.map((p) => (
-          <li key={p.n} className="relative flex gap-4">
-            <span
-              className={cn(
-                "relative z-10 grid size-8 shrink-0 place-items-center rounded-full border font-display text-sm font-bold tabular",
-                p.done ? "border-primary bg-primary text-primary-foreground shadow-[0_0_14px_var(--primary)]" : "border-white/15 bg-card text-muted-foreground",
-              )}
-            >
-              {p.n}
-            </span>
-            <div>
-              <p className={cn("font-semibold", !p.done && "text-foreground/80")}>{p.name}</p>
-              <p className="text-sm text-muted-foreground">{p.detail}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
+    <section className="animate-rise relative overflow-hidden rounded-3xl border border-primary/25 bg-gradient-to-br from-primary/15 via-card to-card p-6 [animation-delay:80ms] sm:p-8">
+      <span aria-hidden className="pointer-events-none absolute -top-28 -left-20 size-80 rounded-full bg-primary/15 blur-3xl" />
+      <div className="relative grid gap-8 lg:grid-cols-[1fr_1.2fr] lg:items-end">
+        <div>
+          <p className="text-xs font-bold tracking-[0.18em] text-primary uppercase">Taken today</p>
+          <CountUp value={todayNet} money className="mt-1 block font-display text-6xl font-extrabold italic" />
+          <p className="mt-1 text-sm text-muted-foreground">
+            {yesterday > 0 || todayNet > 0 ? `Yesterday ${formatPence(yesterday)} · ` : ""}Last 7 days {formatPence(week)}
+          </p>
+          <ul className="mt-5 flex flex-wrap gap-2">
+            {split.map((x) => (
+              <li key={x.label} className="flex items-center gap-2 rounded-full border bg-black/25 px-3 py-1.5 text-sm">
+                <span className={cn("size-2 rounded-full", x.dot)} /> {x.label} <span className="font-semibold tabular-nums">{formatPence(x.v)}</span>
+              </li>
+            ))}
+          </ul>
+          <Link href="/reports" className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+            End-of-day report <ArrowRightIcon className="size-4" />
+          </Link>
+        </div>
+        <ol aria-label="Takings for the last 7 days" className="flex h-44 items-end gap-2 sm:gap-3">
+          {days.map((d, i) => {
+            const v = net.get(d) ?? 0;
+            const pct = Math.max(3, (Math.max(v, 0) / max) * 100);
+            const isToday = d === today;
+            return (
+              <li key={d} className="group grid h-full flex-1 grid-rows-[1fr_auto] gap-2 text-center">
+                <div className="relative flex items-end">
+                  <span className="pointer-events-none absolute -top-1 left-1/2 -translate-x-1/2 -translate-y-full rounded-md bg-popover px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap tabular-nums opacity-0 shadow transition-opacity group-hover:opacity-100">
+                    {formatPence(v)}
+                  </span>
+                  <div
+                    className={cn("animate-grow-up w-full origin-bottom rounded-t-lg", isToday ? "bg-primary shadow-[0_0_24px_-4px_var(--primary)]" : "bg-white/12 group-hover:bg-white/20")}
+                    style={{ height: `${pct}%`, animationDelay: `${120 + i * 60}ms` }}
+                  />
+                </div>
+                <span className={cn("text-[11px] font-semibold", isToday ? "text-primary" : "text-muted-foreground")}>
+                  {isToday ? "Today" : new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`))}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+/** Cars whose MOT runs out in the next 30 days (or has just run out): worth a call. */
+async function MotsDue() {
+  await requireStaff();
+  const supabase = await createClient();
+  const today = londonDate();
+  const { data } = await supabase
+    .from("vehicles")
+    .select("id, reg, make, model, mot_expiry_date, customer:customers(name, phone)")
+    .gte("mot_expiry_date", addDays(today, -14))
+    .lte("mot_expiry_date", addDays(today, 30))
+    .order("mot_expiry_date")
+    .limit(12);
+  const rows = (data ?? []) as unknown as { id: string; reg: string; make: string | null; model: string | null; mot_expiry_date: string; customer: { name: string; phone: string | null } | null }[];
+  return (
+    <section className="animate-rise rounded-2xl border bg-card p-6 hairline-top [animation-delay:180ms] sm:p-8">
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">MOTs coming up</h2>
+          <p className="text-sm text-muted-foreground">Due in the next 30 days. Give them a ring.</p>
+        </div>
+        <ClipboardCheckIcon className="size-6 text-emerald-400" />
+      </div>
+      {!rows.length ? (
+        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">No MOTs due in the next month for cars on file.</p>
+      ) : (
+        <ul className="grid gap-2">
+          {rows.map((v, i) => {
+            const days = Math.round((Date.parse(`${v.mot_expiry_date}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000);
+            return (
+              <li key={v.id} className="animate-rise" style={{ animationDelay: `${200 + i * 40}ms` }}>
+                <Link href={`/vehicles/${v.id}`} className="flex items-center gap-3 rounded-xl border bg-black/20 p-3 transition-colors hover:border-white/15 hover:bg-accent">
+                  <Plate reg={v.reg} size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">{[v.make, v.model].filter(Boolean).join(" ") || "Vehicle"}</p>
+                    <p className="truncate text-xs text-muted-foreground">{[v.customer?.name, v.customer?.phone].filter(Boolean).join(" · ") || "No owner on file"}</p>
+                  </div>
+                  <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-bold", days < 0 ? "bg-destructive/15 text-destructive" : days <= 7 ? "bg-warning/15 text-warning" : "bg-white/6 text-muted-foreground")}>
+                    {days < 0 ? "Expired" : days === 0 ? "Today" : `${days}d`}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }
