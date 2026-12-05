@@ -1,3 +1,4 @@
+import { LoadError } from "@/components/records/load-error";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -34,7 +35,7 @@ async function VehicleDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const supabase = await createClient();
-  const [{ data }, { data: jobs }] = await Promise.all([
+  const [{ data }, { data: jobs, error: jobsError }] = await Promise.all([
     supabase.from("vehicles").select("*, customer:customers(id, name, phone, email, postcode)").eq("id", id).maybeSingle(),
     supabase
       .from("jobs")
@@ -62,7 +63,7 @@ async function VehicleDetail({ params }: { params: Promise<{ id: string }> }) {
         <div className="flex flex-wrap gap-2">
           <RefreshLookupButton id={v.id} />
           <Button asChild size="lg">
-            <Link href={`/jobs/new?reg=${v.reg}`}>
+            <Link href={`/jobs/new?reg=${encodeURIComponent(v.reg)}${v.customer ? `&customer=${v.customer.id}` : ""}`}>
               <ClipboardPlusIcon /> New job card
             </Link>
           </Button>
@@ -87,7 +88,9 @@ async function VehicleDetail({ params }: { params: Promise<{ id: string }> }) {
             )}
           </Section>
           <Section title="Job history">
-            {!jobs?.length ? (
+            {jobsError ? (
+              <LoadError what="this car's jobs" />
+            ) : !jobs?.length ? (
               <EmptyState icon={ClipboardListIcon} title="No jobs yet" className="py-8" />
             ) : (
               <JobList jobs={jobs as unknown as JobListItem[]} show="customer" />

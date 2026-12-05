@@ -251,7 +251,7 @@ export function NewJobForm({ initialReg, initialCustomer }: { initialReg: string
             <Field id="mileage_in" label="Mileage in" error={fe.mileage_in}>
               <Input {...fieldProps("mileage_in", fe.mileage_in)} inputMode="numeric" autoComplete="off" />
             </Field>
-            <Field id="start" label="Where are we at?">
+            <Field id="start" label="Where are we at?" className="sm:col-span-2" hint="Completed opens the invoice straight away, ready to take payment.">
               <StartChoice />
             </Field>
             <div className="sm:col-span-2">
@@ -276,14 +276,15 @@ export function NewJobForm({ initialReg, initialCustomer }: { initialReg: string
 }
 
 function StartChoice() {
-  const [v, setV] = useState<"in_progress" | "quote">("in_progress");
+  const [v, setV] = useState<"in_progress" | "quote" | "completed">("in_progress");
   return (
-    <div role="radiogroup" className="grid grid-cols-2 gap-1 rounded-xl border bg-black/20 p-1">
+    <div role="radiogroup" className="grid grid-cols-3 gap-1 rounded-xl border bg-black/20 p-1">
       <input type="hidden" name="start" value={v} />
       {(
         [
           ["in_progress", "Working on it"],
           ["quote", "Just a quote"],
+          ["completed", "Completed"],
         ] as const
       ).map(([k, label]) => (
         <button
@@ -294,7 +295,7 @@ function StartChoice() {
           onClick={() => setV(k)}
           className={cn(
             "h-10 rounded-lg text-sm font-semibold transition-[background-color,color,box-shadow] duration-200",
-            v === k ? (k === "quote" ? "bg-sky-400/15 text-sky-300 shadow-[inset_0_0_0_1px_rgb(56_189_248/0.4)]" : "bg-primary text-primary-foreground shadow-[0_6px_20px_-8px_var(--primary)]") : "text-muted-foreground hover:text-foreground",
+            v === k ? (k === "quote" ? "bg-sky-400/15 text-sky-300 shadow-[inset_0_0_0_1px_rgb(56_189_248/0.4)]" : k === "completed" ? "bg-emerald-400/15 text-emerald-300 shadow-[inset_0_0_0_1px_rgb(52_211_153/0.4)]" : "bg-primary text-primary-foreground shadow-[0_6px_20px_-8px_var(--primary)]") : "text-muted-foreground hover:text-foreground",
           )}
         >
           {label}

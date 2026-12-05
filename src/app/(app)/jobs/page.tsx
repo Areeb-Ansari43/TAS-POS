@@ -14,6 +14,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isJobCategory, JOB_CATEGORIES, jobCategory, type JobCategory, type JobStatus } from "@/lib/jobs";
 import { cn } from "@/lib/utils";
 import { CategoryMenu, Count } from "./category-menu";
+import { LoadError } from "@/components/records/load-error";
 import { LiveRefresh } from "./live-refresh";
 
 export const metadata: Metadata = { title: "Job cards" };
@@ -57,6 +58,7 @@ async function Jobs({ searchParams }: { searchParams: Promise<SP> }) {
   for (const r of all ?? []) counts[jobCategory(r.status as JobStatus)] += 1;
 
   let jobs: JobListItem[] = [];
+  let loadError: unknown = null;
   if (q) {
     const safe = q.replace(/[%,()*]/g, " ");
     const reg = safe.toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -70,7 +72,8 @@ async function Jobs({ searchParams }: { searchParams: Promise<SP> }) {
       .select(JOB_LIST_SELECT)
       .or([`job_number.ilike.%${safe}%`, `fault_description.ilike.%${safe}%`, ...(vehicleIds.length ? [`vehicle_id.in.(${vehicleIds.join(",")})`] : [])].join(","));
     if (show !== "all") query = query.in("status", JOB_CATEGORIES.find((c) => c.key === show)!.statuses);
-    const { data } = await query.order("date_in", { ascending: false }).limit(100);
+    const { data, error } = await query.order("date_in", { ascending: false }).limit(100);
+    loadError = error;
     jobs = (data ?? []) as unknown as JobListItem[];
   } else {
     const cats = show === "all" ? JOB_CATEGORIES.filter((c) => c.key !== "cancelled") : JOB_CATEGORIES.filter((c) => c.key === show);
@@ -86,8 +89,10 @@ async function Jobs({ searchParams }: { searchParams: Promise<SP> }) {
         return query.limit(show === "all" && c.key === "completed" ? COMPLETED_IN_ALL : 200);
       }),
     );
+    loadError = results.find((r) => r.error)?.error ?? null;
     jobs = results.flatMap((r) => (r.data ?? []) as unknown as JobListItem[]);
   }
+  if (loadError) console.error("jobs list failed", loadError);
 
   const groups = show === "all" && !q ? JOB_CATEGORIES.filter((c) => c.key !== "cancelled") : null;
 
@@ -117,7 +122,9 @@ async function Jobs({ searchParams }: { searchParams: Promise<SP> }) {
         </form>
       </div>
 
-      {!jobs.length ? (
+      {loadError ? (
+        <LoadError what="the job cards" />
+      ) : !jobs.length ? (
         <EmptyState
           icon={ClipboardListIcon}
           title={q ? `No jobs match “${q}”` : show === "all" ? "No jobs yet" : `Nothing in ${JOB_CATEGORIES.find((c) => c.key === show)!.label.toLowerCase()}`}

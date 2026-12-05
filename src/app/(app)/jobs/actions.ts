@@ -50,7 +50,10 @@ export async function createJobAction(_prev: ActionResult, fd: FormData): Promis
   if (mileage.error) errors.mileage_in = mileage.error;
   const keep = readKeepUntil(fd);
   if (keep.error) errors.keep_until = keep.error;
-  const status = fd.get("start") === "quote" ? "quote" : "in_progress";
+  const start = String(fd.get("start") ?? "");
+  // "Completed" = the work is already done: the job is created and its invoice opened straight away.
+  const status = start === "quote" ? "quote" : "in_progress";
+  const completeNow = start === "completed";
 
   if (Object.keys(errors).length) return { fieldErrors: errors, error: "Check the highlighted fields." };
 
@@ -102,6 +105,13 @@ export async function createJobAction(_prev: ActionResult, fd: FormData): Promis
   if (error || !jobId) return { error: friendlyDbError(error) };
   await audit("job.create", "job", jobId as string, staff.id, { reg: payload.reg, new_customer: !customerId });
   revalidatePath("/jobs");
+  if (completeNow) {
+    const { data: invoiceId } = await supabase.rpc("create_invoice_from_job", { p_job_id: jobId });
+    if (invoiceId) {
+      await audit("invoice.create", "invoice", invoiceId as string, staff.id, { job: jobId });
+      redirect(`/invoices/${invoiceId}`);
+    }
+  }
   redirect(`/jobs/${jobId}`);
 }
 

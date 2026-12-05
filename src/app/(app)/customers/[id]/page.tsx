@@ -1,3 +1,4 @@
+import { LoadError } from "@/components/records/load-error";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -31,7 +32,7 @@ async function CustomerDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const supabase = await createClient();
-  const [{ data: customer }, { data: vehicles }, { data: jobs }] = await Promise.all([
+  const [{ data: customer }, { data: vehicles }, { data: jobs, error: jobsError }] = await Promise.all([
     supabase.from("customers").select("*").eq("id", id).maybeSingle<Customer>(),
     supabase.from("vehicles").select("*").eq("customer_id", id).order("updated_at", { ascending: false }),
     supabase
@@ -96,7 +97,9 @@ async function CustomerDetail({ params }: { params: Promise<{ id: string }> }) {
             )}
           </Section>
           <Section title="Job history">
-            {!jobs?.length ? (
+            {jobsError ? (
+              <LoadError what="this customer's jobs" />
+            ) : !jobs?.length ? (
               <EmptyState icon={ClipboardListIcon} title="No jobs yet" className="py-8" />
             ) : (
               <JobList jobs={jobs as unknown as JobListItem[]} show="vehicle" />
