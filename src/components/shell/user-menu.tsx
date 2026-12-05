@@ -17,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { signOutAction } from "@/app/(auth)/login/actions";
+import { ThemeMenuItem } from "@/components/shell/theme-toggle";
 import {
   InstallAppMenuItem,
   InstallHelpDialog,
@@ -41,7 +42,7 @@ export function UserMenu({
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger className="flex h-12 items-center gap-2.5 rounded-xl px-1.5 pr-3 transition-colors outline-none hover:bg-white/5 focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=open]:bg-white/5">
+        <DropdownMenuTrigger className="flex h-12 items-center gap-2.5 rounded-xl px-1.5 pr-3 transition-colors outline-none hover:bg-ink/5 focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=open]:bg-ink/5">
           <span className="grid size-9 place-items-center rounded-lg bg-gradient-to-br from-primary to-[#b84800] font-display text-sm font-bold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3)]">
             {initials}
           </span>
@@ -71,6 +72,7 @@ export function UserMenu({
               </Link>
             </DropdownMenuItem>
           )}
+          <ThemeMenuItem />
           <InstallAppMenuItem onShowHelp={() => setInstallHelp(true)} />
           <DropdownMenuSeparator />
           <DropdownMenuItem

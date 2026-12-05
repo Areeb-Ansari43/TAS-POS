@@ -112,7 +112,7 @@ export function VerifyForm({ lastSentAt, cooldownSeconds }: { lastSentAt: number
 
         <label
           htmlFor="trust"
-          className="flex min-h-14 cursor-pointer items-center gap-3.5 rounded-xl border bg-white/[0.02] px-4 py-3 transition-colors hover:bg-white/[0.04] has-[[data-state=checked]]:border-primary/40 has-[[data-state=checked]]:bg-primary/[0.06]"
+          className="flex min-h-14 cursor-pointer items-center gap-3.5 rounded-xl border bg-ink/[0.02] px-4 py-3 transition-colors hover:bg-ink/[0.04] has-[[data-state=checked]]:border-primary/40 has-[[data-state=checked]]:bg-primary/[0.06]"
         >
           <Checkbox id="trust" checked={trust} onCheckedChange={(v) => setTrust(v === true)} />
           <span className="grid gap-0.5">

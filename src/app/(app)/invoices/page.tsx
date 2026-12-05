@@ -145,7 +145,7 @@ async function Invoices({ searchParams }: { searchParams: Promise<SP> }) {
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-2 font-semibold">
                     <span className="truncate">{r.customer_name}</span>
-                    <span className="rounded-md bg-white/5 px-1.5 py-0.5 font-mono text-xs text-muted-foreground">{r.invoice_number ?? "Draft"}</span>
+                    <span className="rounded-md bg-ink/5 px-1.5 py-0.5 font-mono text-xs text-muted-foreground">{r.invoice_number ?? "Draft"}</span>
                     {r.job && <span className="font-mono text-xs text-muted-foreground">{r.job.job_number}</span>}
                   </p>
                   <p className="truncate text-sm text-muted-foreground">

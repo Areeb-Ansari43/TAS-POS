@@ -11,9 +11,9 @@ export function KeepCarField({ defaultDate, error, disabled }: { defaultDate?: s
   const [on, setOn] = useState(Boolean(defaultDate));
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date());
   return (
-    <div className={cn("rounded-xl border p-4 transition-colors duration-300", on ? "border-violet-400/40 bg-violet-400/8" : "bg-black/20")}>
+    <div className={cn("rounded-xl border p-4 transition-colors duration-300", on ? "border-violet-400/40 bg-violet-400/8" : "bg-shade/20")}>
       <label className="flex cursor-pointer items-center gap-3">
-        <span className={cn("grid size-10 shrink-0 place-items-center rounded-lg transition-colors", on ? "bg-violet-400/20 text-violet-300" : "bg-white/5 text-muted-foreground")}>
+        <span className={cn("grid size-10 shrink-0 place-items-center rounded-lg transition-colors", on ? "bg-violet-400/20 text-violet-300" : "bg-ink/5 text-muted-foreground")}>
           <CarFrontIcon className="size-5" />
         </span>
         <span className="flex-1">

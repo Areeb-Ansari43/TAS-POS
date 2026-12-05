@@ -32,7 +32,7 @@ export default async function VehiclesPage({ searchParams }: { searchParams: Pro
         title="Vehicles"
         description={
           <>
-            Search any reg from the yellow plate at the top. Press <kbd className="rounded border border-white/15 bg-white/5 px-1.5 font-mono text-xs">/</kbd> to jump there.
+            Search any reg from the yellow plate at the top. Press <kbd className="rounded border border-ink/15 bg-ink/5 px-1.5 font-mono text-xs">/</kbd> to jump there.
           </>
         }
         actions={
@@ -92,7 +92,7 @@ async function Results({ searchParams }: { searchParams: Promise<{ reg?: string 
               <li key={v.id}>
                 <Link
                   href={`/vehicles/${v.id}`}
-                  className="flex min-h-20 flex-wrap items-center gap-4 rounded-xl border bg-card p-4 transition-colors hover:border-white/15 hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                  className="flex min-h-20 flex-wrap items-center gap-4 rounded-xl border bg-card p-4 transition-colors hover:border-ink/15 hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
                 >
                   <Plate reg={v.reg} />
                   <div className="min-w-0 flex-1">

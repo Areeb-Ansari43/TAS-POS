@@ -76,7 +76,7 @@ export async function ZReport({ day, today }: { day: string; today: string }) {
                   {formatPence(m.gross)} taken − {formatPence(m.refunds)} refunded
                 </p>
               )}
-              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/8">
+              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-ink/8">
                 <div className={cn("h-full rounded-full transition-[width] duration-700", t.bar)} style={{ width: `${Math.max(0, (m.net / max) * 100)}%` }} />
               </div>
             </li>
@@ -115,7 +115,7 @@ export async function ZReport({ day, today }: { day: string; today: string }) {
               ["Voided", `${r.voided.count}`, formatPence(r.voided.total)],
               ["Still owed (all days)", `${r.owedNow.count}`, formatPence(r.owedNow.total)],
             ].map(([k, n, v]) => (
-              <div key={k} className="rounded-xl border bg-black/20 p-3.5">
+              <div key={k} className="rounded-xl border bg-shade/20 p-3.5">
                 <dt className="text-xs font-semibold text-muted-foreground">
                   {k}
                   {n && <span className="ml-1 tabular-nums">· {n}</span>}
@@ -147,7 +147,7 @@ export async function ZReport({ day, today }: { day: string; today: string }) {
               </thead>
               <tbody>
                 {r.payments.map((p) => (
-                  <tr key={p.id} className="border-b border-white/5">
+                  <tr key={p.id} className="border-b border-ink/5">
                     <td className="py-2.5 pr-3 tabular-nums">{time(p.paid_at)}</td>
                     <td className="py-2.5 pr-3">
                       {p.invoice ? (
@@ -167,7 +167,7 @@ export async function ZReport({ day, today }: { day: string; today: string }) {
                   </tr>
                 ))}
                 {r.refunds.map((x) => (
-                  <tr key={x.id} className="border-b border-white/5 text-destructive">
+                  <tr key={x.id} className="border-b border-ink/5 text-destructive">
                     <td className="py-2.5 pr-3 tabular-nums">{time(x.completed_at)}</td>
                     <td className="py-2.5 pr-3 font-mono">{x.payment?.invoice?.invoice_number ?? "—"}</td>
                     <td className="py-2.5 pr-3 font-mono">{x.payment?.reg ?? ""}</td>

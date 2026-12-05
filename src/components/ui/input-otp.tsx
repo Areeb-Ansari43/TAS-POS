@@ -29,7 +29,7 @@ function InputOTPSlot({ index, className, ...props }: React.ComponentProps<"div"
       data-slot="input-otp-slot"
       data-active={isActive}
       className={cn(
-        "relative flex h-16 w-12 items-center justify-center rounded-xl border border-input bg-black/30 font-mono text-2xl font-semibold tabular shadow-[inset_0_1px_3px_rgb(0_0_0/0.4)] transition-[border-color,box-shadow] duration-150 sm:h-[4.5rem] sm:w-14 sm:text-3xl",
+        "relative flex h-16 w-12 items-center justify-center rounded-xl border border-input bg-shade/30 font-mono text-2xl font-semibold tabular shadow-[inset_0_1px_3px_rgb(0_0_0/0.4)] transition-[border-color,box-shadow] duration-150 sm:h-[4.5rem] sm:w-14 sm:text-3xl",
         "data-[active=true]:border-primary data-[active=true]:ring-[3px] data-[active=true]:ring-ring/25",
         "aria-invalid:border-destructive",
         className,
@@ -48,7 +48,7 @@ function InputOTPSlot({ index, className, ...props }: React.ComponentProps<"div"
 function InputOTPSeparator(props: React.ComponentProps<"div">) {
   return (
     <div data-slot="input-otp-separator" role="separator" {...props}>
-      <div className="h-0.5 w-3 rounded-full bg-white/20" />
+      <div className="h-0.5 w-3 rounded-full bg-ink/20" />
     </div>
   );
 }

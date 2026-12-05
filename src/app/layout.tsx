@@ -3,6 +3,7 @@ import { Barlow, Barlow_Condensed, JetBrains_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { PwaProvider } from "@/components/pwa/pwa-provider";
+import { THEME_SCRIPT } from "@/components/shell/theme-toggle";
 import "./globals.css";
 
 const barlow = Barlow({
@@ -43,7 +44,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en-GB" className={`dark ${barlow.variable} ${barlowCondensed.variable} ${jetbrains.variable}`}>
+    <html lang="en-GB" suppressHydrationWarning className={`dark ${barlow.variable} ${barlowCondensed.variable} ${jetbrains.variable}`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-dvh pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] font-sans">
         <PwaProvider />
         <TooltipProvider delayDuration={300}>{children}</TooltipProvider>

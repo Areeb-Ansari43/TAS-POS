@@ -60,7 +60,7 @@ function Item({ href, selected, label, n, icon }: { href: string; selected: bool
 
 export function Count({ n, active }: { n: number; active?: boolean }) {
   return (
-    <span className={cn("min-w-7 rounded-full px-2 py-0.5 text-center text-xs font-bold tabular-nums", active ? "bg-primary text-primary-foreground" : "bg-white/8 text-muted-foreground")}>
+    <span className={cn("min-w-7 rounded-full px-2 py-0.5 text-center text-xs font-bold tabular-nums", active ? "bg-primary text-primary-foreground" : "bg-ink/8 text-muted-foreground")}>
       {n}
     </span>
   );

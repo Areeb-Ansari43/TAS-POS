@@ -10,6 +10,15 @@ import {
   ShieldAlertIcon,
   SearchIcon,
   ClipboardCheckIcon,
+  PlusCircleIcon,
+  ArrowRightLeftIcon,
+  MessageSquareIcon,
+  BanknoteIcon,
+  Undo2Icon,
+  ReceiptIcon,
+  FileTextIcon,
+  XCircleIcon,
+  BoxesIcon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -18,13 +27,13 @@ import { requireStaff } from "@/lib/auth/session";
 import { getSettings } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
-import { jobCategory, type JobStatus } from "@/lib/jobs";
+import { jobCategory, JOB_STATUS_LABELS, type JobStatus } from "@/lib/jobs";
 import { CATEGORY_STYLE } from "@/components/records/job-status";
 import { CountUp } from "@/components/motion/count-up";
-import { londonDate } from "@/lib/records";
+import { londonDate, stockLevel } from "@/lib/records";
+import { formatReg } from "@/lib/reg";
 import { formatPence } from "@/lib/money";
 import { addDays, londonDayBounds, METHOD_OF } from "@/lib/reports";
-import { Plate } from "@/components/brand/plate";
 
 export default function DashboardPage({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
   return (
@@ -59,7 +68,7 @@ export default function DashboardPage({ searchParams }: { searchParams: Promise<
           </Suspense>
         </div>
         <Suspense fallback={<Skeleton className="h-80 rounded-2xl" />}>
-          <MotsDue />
+          <RecentActivity />
         </Suspense>
       </div>
     </div>
@@ -110,7 +119,7 @@ function QuickAction({
         "group relative flex h-28 flex-col justify-between overflow-hidden rounded-2xl border p-5 transition-[transform,background-color,border-color] duration-200 ease-[var(--ease-out)] outline-none hover:-translate-y-0.5 focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.98]",
         primary
           ? "border-primary/50 bg-gradient-to-br from-primary to-[#c94f00] text-primary-foreground shadow-[0_14px_40px_-16px_var(--primary)]"
-          : "bg-card hairline-top hover:border-white/15 hover:bg-accent",
+          : "bg-card hairline-top hover:border-ink/15 hover:bg-accent",
       )}
     >
       <div className="flex items-start justify-between">
@@ -118,7 +127,7 @@ function QuickAction({
         <span
           className={cn(
             "rounded-full px-2 py-0.5 text-[11px] font-bold tracking-wide uppercase",
-            primary ? "bg-black/15 text-primary-foreground/80" : "bg-white/5 text-muted-foreground",
+            primary ? "bg-shade/15 text-primary-foreground/80" : "bg-ink/5 text-muted-foreground",
           )}
         >
           {hint}
@@ -138,7 +147,7 @@ async function SetupChecklist() {
   const supabase = await createClient();
   const { count: staffCount } = await supabase.from("staff_profiles").select("id", { count: "exact", head: true });
 
-  const items = [
+  const items: { label: string; done: boolean; href: string; optional?: boolean }[] = [
     {
       label: "Business name, address and contact details",
       done: !!(settings.business_name && settings.address_line1 && settings.postcode && (settings.phone || settings.email)),
@@ -152,11 +161,11 @@ async function SetupChecklist() {
     },
     { label: "Labour rate set", done: settings.labour_rate_pence > 0, href: "/settings?tab=invoicing" },
     {
-      label: "Bank details for transfers (optional)",
+      label: "Bank details for invoices",
       done: !!(settings.bank_sort_code && settings.bank_account_number),
       href: "/settings?tab=payments",
-      optional: true,
     },
+    { label: "Terms & conditions on invoices", done: !!settings.terms_and_conditions?.trim(), href: "/settings?tab=branding" },
     {
       label: "SumUp Solo paired",
       done: settings.sumup_reader_status !== "unpaired",
@@ -185,7 +194,7 @@ async function SetupChecklist() {
           </p>
         </div>
       </div>
-      <div className="mb-6 h-1.5 overflow-hidden rounded-full bg-white/8" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Setup progress">
+      <div className="mb-6 h-1.5 overflow-hidden rounded-full bg-ink/8" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Setup progress">
         <div className="h-full rounded-full bg-primary shadow-[0_0_14px_var(--primary)] transition-[width] duration-700" style={{ width: `${pct}%` }} />
       </div>
       <ul className="grid gap-1">
@@ -209,7 +218,7 @@ async function SetupChecklist() {
               {isAdmin && !item.done ? (
                 <Link
                   href={item.href}
-                  className="flex min-h-12 items-center gap-3 rounded-xl px-3 transition-colors hover:bg-white/[0.04] focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                  className="flex min-h-12 items-center gap-3 rounded-xl px-3 transition-colors hover:bg-ink/[0.04] focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
                 >
                   {row}
                 </Link>
@@ -228,10 +237,12 @@ async function WorkshopToday() {
   await requireStaff();
   const supabase = await createClient();
   const today = londonDate();
-  const [{ data: jobs }, { data: unpaid }] = await Promise.all([
+  const [{ data: jobs }, { data: unpaid }, { data: parts }] = await Promise.all([
     supabase.from("jobs").select("status, keep_until, collected_at").in("status", ["quote", "in_progress", "approved", "waiting_parts", "ready", "collected"]),
     supabase.from("invoices").select("balance_due_pence").eq("kind", "invoice").in("status", ["issued", "part_paid"]),
+    supabase.from("parts").select("qty_in_stock, low_stock_at").eq("active", true),
   ]);
+  const lowStock = (parts ?? []).filter((p) => stockLevel(p) !== "ok").length;
   const rows = jobs ?? [];
   const inProgress = rows.filter((j) => jobCategory(j.status as JobStatus) === "in_progress");
   const tiles = [
@@ -252,7 +263,7 @@ async function WorkshopToday() {
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {tiles.map((t, i) => (
           <li key={t.label} className="animate-rise" style={{ animationDelay: `${120 + i * 50}ms` }}>
-            <Link href={t.href} className="grid gap-1 rounded-xl border bg-black/20 p-3.5 transition-[transform,background-color,border-color] duration-200 hover:-translate-y-0.5 hover:border-white/15 hover:bg-accent">
+            <Link href={t.href} className="grid gap-1 rounded-xl border bg-shade/20 p-3.5 transition-[transform,background-color,border-color] duration-200 hover:-translate-y-0.5 hover:border-ink/15 hover:bg-accent">
               <span className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
                 <span className={cn("size-2 rounded-full", t.dot)} /> {t.label}
               </span>
@@ -261,12 +272,20 @@ async function WorkshopToday() {
           </li>
         ))}
       </ul>
-      <Link href="/invoices?show=unpaid" className="mt-3 flex items-center justify-between rounded-xl border bg-black/20 p-3.5 transition-colors hover:border-white/15 hover:bg-accent">
+      <Link href="/invoices?show=unpaid" className="mt-3 flex items-center justify-between rounded-xl border bg-shade/20 p-3.5 transition-colors hover:border-ink/15 hover:bg-accent">
         <span className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
           <span className="size-2 rounded-full bg-warning" /> Waiting for payment · {(unpaid ?? []).length} {(unpaid ?? []).length === 1 ? "invoice" : "invoices"}
         </span>
         <CountUp value={owed} money className="font-display text-2xl font-extrabold text-warning" />
       </Link>
+      {lowStock > 0 && (
+        <Link href="/stock?show=low" className="mt-3 flex animate-pop items-center justify-between rounded-xl border border-destructive/30 bg-destructive/8 p-3.5 transition-colors hover:bg-destructive/12">
+          <span className="flex items-center gap-2 text-sm font-semibold text-destructive">
+            <BoxesIcon className="size-4" /> Low on stock · {lowStock} {lowStock === 1 ? "part" : "parts"} to reorder
+          </span>
+          <ArrowRightIcon className="size-4 text-destructive" />
+        </Link>
+      )}
     </section>
   );
 }
@@ -316,7 +335,7 @@ async function Takings() {
           </p>
           <ul className="mt-5 flex flex-wrap gap-2">
             {split.map((x) => (
-              <li key={x.label} className="flex items-center gap-2 rounded-full border bg-black/25 px-3 py-1.5 text-sm">
+              <li key={x.label} className="flex items-center gap-2 rounded-full border bg-shade/25 px-3 py-1.5 text-sm">
                 <span className={cn("size-2 rounded-full", x.dot)} /> {x.label} <span className="font-semibold tabular-nums">{formatPence(x.v)}</span>
               </li>
             ))}
@@ -337,7 +356,7 @@ async function Takings() {
                     {formatPence(v)}
                   </span>
                   <div
-                    className={cn("animate-grow-up w-full origin-bottom rounded-t-lg", isToday ? "bg-primary shadow-[0_0_24px_-4px_var(--primary)]" : "bg-white/12 group-hover:bg-white/20")}
+                    className={cn("animate-grow-up w-full origin-bottom rounded-t-lg", isToday ? "bg-primary shadow-[0_0_24px_-4px_var(--primary)]" : "bg-ink/12 group-hover:bg-ink/20")}
                     style={{ height: `${pct}%`, animationDelay: `${120 + i * 60}ms` }}
                   />
                 </div>
@@ -354,49 +373,103 @@ async function Takings() {
 }
 
 /** Cars whose MOT runs out in the next 30 days (or has just run out): worth a call. */
-async function MotsDue() {
+type FeedEvent = {
+  id: number;
+  kind: string;
+  from_status: JobStatus | null;
+  to_status: JobStatus | null;
+  note: string | null;
+  created_by: string | null;
+  created_at: string;
+  job: { id: string; job_number: string | null; vehicle: { reg: string } | null } | null;
+};
+
+const FEED_STYLE: Record<string, { icon: React.ComponentType<{ className?: string }>; tone: string }> = {
+  created: { icon: PlusCircleIcon, tone: "bg-sky-500/15 text-sky-500" },
+  status: { icon: ArrowRightLeftIcon, tone: "bg-primary/15 text-primary" },
+  note: { icon: MessageSquareIcon, tone: "bg-ink/8 text-muted-foreground" },
+  payment: { icon: BanknoteIcon, tone: "bg-success/15 text-success" },
+  refund: { icon: Undo2Icon, tone: "bg-destructive/15 text-destructive" },
+  invoice_issued: { icon: ReceiptIcon, tone: "bg-violet-500/15 text-violet-500" },
+  invoice_void: { icon: ReceiptIcon, tone: "bg-destructive/15 text-destructive" },
+  mot: { icon: ClipboardCheckIcon, tone: "bg-emerald-500/15 text-emerald-500" },
+  estimate_issued: { icon: FileTextIcon, tone: "bg-sky-500/15 text-sky-500" },
+  estimate_approved: { icon: CheckCircle2Icon, tone: "bg-success/15 text-success" },
+  estimate_declined: { icon: XCircleIcon, tone: "bg-destructive/15 text-destructive" },
+};
+
+function feedText(e: FeedEvent) {
+  if (e.kind === "status" && e.from_status && e.to_status) return `${JOB_STATUS_LABELS[e.from_status]} → ${JOB_STATUS_LABELS[e.to_status]}`;
+  if (e.kind === "created") return `New job card${e.to_status ? ` (${JOB_STATUS_LABELS[e.to_status].toLowerCase()})` : ""}`;
+  if (e.kind === "invoice_issued" && e.note && !/\s/.test(e.note)) return `Invoice ${e.note} issued`;
+  return e.note ?? e.kind.replace(/_/g, " ");
+}
+
+function when(iso: string, today: string) {
+  const d = new Date(iso);
+  const mins = Math.round((Date.now() - d.getTime()) / 60_000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins} min ago`;
+  const t = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" }).format(d);
+  if (londonDate(d) === today) return t;
+  return `${new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short" }).format(d)}, ${t}`;
+}
+
+/** What's been happening: jobs, invoices, payments, MOTs, notes — newest first. */
+async function RecentActivity() {
   await requireStaff();
   const supabase = await createClient();
   const today = londonDate();
-  const { data } = await supabase
-    .from("vehicles")
-    .select("id, reg, make, model, mot_expiry_date, customer:customers(name, phone)")
-    .gte("mot_expiry_date", addDays(today, -14))
-    .lte("mot_expiry_date", addDays(today, 30))
-    .order("mot_expiry_date")
-    .limit(12);
-  const rows = (data ?? []) as unknown as { id: string; reg: string; make: string | null; model: string | null; mot_expiry_date: string; customer: { name: string; phone: string | null } | null }[];
+  const [{ data }, { data: staff }] = await Promise.all([
+    supabase
+      .from("job_events")
+      .select("id, kind, from_status, to_status, note, created_by, created_at, job:jobs(id, job_number, vehicle:vehicles(reg))")
+      .order("created_at", { ascending: false })
+      .limit(10),
+    supabase.from("staff_profiles").select("id, name"),
+  ]);
+  const rows = (data ?? []) as unknown as FeedEvent[];
+  const names = new Map((staff ?? []).map((s) => [s.id as string, (s.name as string).split(" ")[0]]));
   return (
     <section className="animate-rise rounded-2xl border bg-card p-6 hairline-top [animation-delay:180ms] sm:p-8">
       <div className="mb-5 flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">MOTs coming up</h2>
-          <p className="text-sm text-muted-foreground">Due in the next 30 days. Give them a ring.</p>
+          <h2 className="text-lg font-semibold">Recent activity</h2>
+          <p className="text-sm text-muted-foreground">Jobs, invoices and payments as they happen.</p>
         </div>
-        <ClipboardCheckIcon className="size-6 text-emerald-400" />
+        <span className="relative flex size-3" aria-hidden>
+          <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-60" />
+          <span className="relative inline-flex size-3 rounded-full bg-success" />
+        </span>
       </div>
       {!rows.length ? (
-        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">No MOTs due in the next month for cars on file.</p>
+        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Nothing yet. Create a job card and it shows up here.</p>
       ) : (
-        <ul className="grid gap-2">
-          {rows.map((v, i) => {
-            const days = Math.round((Date.parse(`${v.mot_expiry_date}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000);
+        <ol className="grid gap-1">
+          {rows.map((e, i) => {
+            const s = FEED_STYLE[e.kind] ?? FEED_STYLE.note;
+            const who = e.created_by ? names.get(e.created_by) : null;
             return (
-              <li key={v.id} className="animate-rise" style={{ animationDelay: `${200 + i * 40}ms` }}>
-                <Link href={`/vehicles/${v.id}`} className="flex items-center gap-3 rounded-xl border bg-black/20 p-3 transition-colors hover:border-white/15 hover:bg-accent">
-                  <Plate reg={v.reg} size="sm" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{[v.make, v.model].filter(Boolean).join(" ") || "Vehicle"}</p>
-                    <p className="truncate text-xs text-muted-foreground">{[v.customer?.name, v.customer?.phone].filter(Boolean).join(" · ") || "No owner on file"}</p>
-                  </div>
-                  <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-bold", days < 0 ? "bg-destructive/15 text-destructive" : days <= 7 ? "bg-warning/15 text-warning" : "bg-white/6 text-muted-foreground")}>
-                    {days < 0 ? "Expired" : days === 0 ? "Today" : `${days}d`}
+              <li key={e.id} className="animate-rise" style={{ animationDelay: `${200 + i * 40}ms` }}>
+                <Link
+                  href={e.job ? `/jobs/${e.job.id}` : "/jobs"}
+                  className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                >
+                  <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", s.tone)}>
+                    <s.icon className="size-4" />
                   </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{feedText(e)}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {[e.job?.vehicle?.reg && formatReg(e.job.vehicle.reg), e.job?.job_number, who].filter(Boolean).join(" · ")}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{when(e.created_at, today)}</span>
                 </Link>
               </li>
             );
           })}
-        </ul>
+        </ol>
       )}
     </section>
   );

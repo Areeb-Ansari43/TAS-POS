@@ -80,7 +80,7 @@ export const SignaturePad = forwardRef<SignaturePadHandle, { onChange?: (empty: 
 
   return (
     <div className="grid gap-2">
-      <div className={`relative overflow-hidden rounded-xl border-2 bg-white ${invalid ? "border-destructive" : "border-white/15"}`}>
+      <div className={`relative overflow-hidden rounded-xl border-2 bg-white ${invalid ? "border-destructive" : "border-ink/15"}`}>
         <canvas
           ref={canvas}
           aria-label="Signature box. Sign with your finger, a stylus or the mouse."

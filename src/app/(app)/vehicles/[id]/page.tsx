@@ -76,7 +76,7 @@ async function VehicleDetail({ params }: { params: Promise<{ id: string }> }) {
         <div className="grid content-start gap-6">
           <Section title="Owner">
             {v.customer ? (
-              <Link href={`/customers/${v.customer.id}`} className="flex items-center gap-3 rounded-xl border bg-black/20 p-3.5 transition-colors hover:border-white/15 hover:bg-accent">
+              <Link href={`/customers/${v.customer.id}`} className="flex items-center gap-3 rounded-xl border bg-shade/20 p-3.5 transition-colors hover:border-ink/15 hover:bg-accent">
                 <span className="grid size-10 place-items-center rounded-lg bg-primary/15 text-primary">
                   <UserIcon className="size-5" />
                 </span>
@@ -116,7 +116,7 @@ async function VehicleDetail({ params }: { params: Promise<{ id: string }> }) {
                 {tests.slice(0, 12).map((t, i) => {
                   const passed = /pass/i.test(t.result ?? "");
                   return (
-                    <li key={t.testNumber ?? i} className="rounded-xl border bg-black/20 p-4">
+                    <li key={t.testNumber ?? i} className="rounded-xl border bg-shade/20 p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="font-semibold">{formatDate(t.date)}</p>
                         <Badge variant={passed ? "success" : "destructive"}>{passed ? "Pass" : (t.result ?? "Fail")}</Badge>

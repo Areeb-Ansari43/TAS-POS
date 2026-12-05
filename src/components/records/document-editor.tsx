@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { BookOpenIcon, CircleAlertIcon, CopyIcon, GaugeIcon, LoaderCircleIcon, PackageIcon, PlusIcon, SaveIcon, SendIcon, Trash2Icon, WrenchIcon } from "lucide-react";
+import { BookOpenIcon, BoxesIcon, CircleAlertIcon, CopyIcon, GaugeIcon, LoaderCircleIcon, PackageIcon, PlusIcon, SaveIcon, SendIcon, Trash2Icon, WrenchIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,7 +27,9 @@ export type CatalogItem = {
   vat_rate_bp: number | null;
 };
 
-type Row = { key: string; type: LineType; description: string; part_number: string; quantity: string; price: string; vat: number };
+export type StockPart = { id: string; name: string; part_number: string | null; sell_pence: number; vat_rate_bp: number | null; qty_in_stock: number };
+
+type Row = { key: string; type: LineType; description: string; part_number: string; part_id: string | null; quantity: string; price: string; vat: number };
 
 let seq = 0;
 const key = () => `r${++seq}`;
@@ -38,6 +40,7 @@ function toRow(l: DocumentLine): Row {
     type: l.type,
     description: l.description,
     part_number: l.part_number ?? "",
+    part_id: l.part_id ?? null,
     quantity: String(Number(l.quantity)),
     price: penceToInput(l.unit_price_pence),
     vat: l.vat_rate_bp,
@@ -48,7 +51,7 @@ function parseRow(r: Row): { ok: true; line: LinePayload } | { ok: false } {
   const qty = r.quantity.trim();
   const price = parsePounds(r.price);
   if (!/^\d{1,5}(\.\d{1,2})?$/.test(qty) || Number(qty) <= 0 || price === null) return { ok: false };
-  return { ok: true, line: { type: r.type, description: r.description.trim(), part_number: r.part_number.trim() || null, quantity: qty, unit_price_pence: price, vat_rate_bp: r.vat } };
+  return { ok: true, line: { type: r.type, description: r.description.trim(), part_number: r.part_number.trim() || null, part_id: r.part_id, quantity: qty, unit_price_pence: price, vat_rate_bp: r.vat } };
 }
 
 const MOT_FEE_PENCE = 5485; // current maximum fee for a class 4 MOT
@@ -81,6 +84,7 @@ export function DocumentEditor({
   initialLines,
   initialNotes,
   catalog,
+  stock = [],
   labourRatePence,
   vatRegistered,
   vatRateBp,
@@ -92,6 +96,7 @@ export function DocumentEditor({
   initialLines: DocumentLine[];
   initialNotes: string;
   catalog: CatalogItem[];
+  stock?: StockPart[];
   labourRatePence: number;
   vatRegistered: boolean;
   vatRateBp: number;
@@ -129,6 +134,7 @@ export function DocumentEditor({
       type,
       description: type === "labour" ? "Labour" : type === "mot" ? "MOT test" : "",
       part_number: "",
+      part_id: null,
       quantity: "1",
       price: type === "labour" ? penceToInput(labourRatePence) : type === "mot" ? penceToInput(MOT_FEE_PENCE) : "",
       vat: vatFor(type),
@@ -138,10 +144,23 @@ export function DocumentEditor({
       type: c.type,
       description: c.description,
       part_number: c.part_number ?? "",
+      part_id: null,
       quantity: String(Number(c.quantity)),
       price: penceToInput(c.unit_price_pence ?? (c.type === "labour" ? labourRatePence : 0)),
       vat: c.vat_rate_bp ?? vatFor(c.type),
     });
+
+  const addStock = (p: StockPart) =>
+    add({
+      type: "part",
+      description: p.name,
+      part_number: p.part_number ?? "",
+      part_id: p.id,
+      quantity: "1",
+      price: penceToInput(p.sell_pence),
+      vat: p.vat_rate_bp ?? vatFor("part"),
+    });
+  const stockById = useMemo(() => new Map(stock.map((p) => [p.id, p])), [stock]);
 
   const parsed = rows.map(parseRow);
   const valid = parsed.filter((p): p is { ok: true; line: LinePayload } => p.ok).map((p) => ({ ...p.line, quantity: Number(p.line.quantity) }));
@@ -201,10 +220,34 @@ export function DocumentEditor({
           <Button type="button" variant="ghost" onClick={() => addType("other")}>
             <PlusIcon /> Other
           </Button>
-          {catalog.length > 0 && (
+          {stock.length > 0 && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button type="button" variant="outline" className="ml-auto">
+                  <BoxesIcon /> From stock
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="max-h-80 min-w-80 overflow-y-auto">
+                <DropdownMenuLabel>Add a part from stock</DropdownMenuLabel>
+                {stock.map((p) => (
+                  <DropdownMenuItem key={p.id} onSelect={() => addStock(p)} className="min-h-11 justify-between gap-4">
+                    <span className="min-w-0">
+                      <span className="block truncate">{p.name}</span>
+                      <span className={cn("block text-xs", Number(p.qty_in_stock) > 0 ? "text-muted-foreground" : "text-destructive")}>
+                        {Number(p.qty_in_stock) > 0 ? `${Number(p.qty_in_stock)} in stock` : "Out of stock"}
+                        {p.part_number && ` · ${p.part_number}`}
+                      </span>
+                    </span>
+                    <span className="text-muted-foreground tabular-nums">{formatPence(p.sell_pence)}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+          {catalog.length > 0 && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="outline" className={stock.length > 0 ? "" : "ml-auto"}>
                   <BookOpenIcon /> Price list
                 </Button>
               </DropdownMenuTrigger>
@@ -222,7 +265,7 @@ export function DocumentEditor({
         </div>
 
         {!rows.length ? (
-          <div className="rounded-xl border border-dashed border-white/10 px-4 py-14 text-center">
+          <div className="rounded-xl border border-dashed border-ink/10 px-4 py-14 text-center">
             <p className="font-semibold">No lines yet</p>
             <p className="mt-1 text-sm text-muted-foreground">Add labour, parts or an MOT with the buttons above. Labour uses your rate of {formatPence(labourRatePence)}/hour.</p>
           </div>
@@ -233,7 +276,7 @@ export function DocumentEditor({
               const net = p.ok ? lineNetPence(Number(p.line.quantity), p.line.unit_price_pence) : null;
               const err = rowErrors[i];
               return (
-                <li key={r.key} className={cn("animate-rise grid gap-3 rounded-xl border bg-black/20 p-3 sm:p-4", err && "animate-shake border-destructive/50")}>
+                <li key={r.key} className={cn("animate-rise grid gap-3 rounded-xl border bg-shade/20 p-3 sm:p-4", err && "animate-shake border-destructive/50")}>
                   <div className="grid grid-cols-[8.5rem_1fr_auto] gap-2">
                     <NativeSelect
                       aria-label="Type"
@@ -267,7 +310,7 @@ export function DocumentEditor({
                     <Input
                       aria-label="Part number"
                       value={r.part_number}
-                      onChange={(e) => edit(r.key, { part_number: e.target.value })}
+                      onChange={(e) => edit(r.key, { part_number: e.target.value, part_id: null })}
                       placeholder={r.type === "part" ? "Part number" : "Ref (optional)"}
                       className="col-span-2 font-mono sm:col-span-1"
                     />
@@ -295,6 +338,16 @@ export function DocumentEditor({
                     )}
                     <p className="text-right text-lg font-semibold tabular-nums">{net !== null ? formatPence(net) : "—"}</p>
                   </div>
+                  {r.part_id && stockById.get(r.part_id) && (() => {
+                    const sp = stockById.get(r.part_id)!;
+                    const left = Number(sp.qty_in_stock) - Number(r.quantity || 0);
+                    return (
+                      <p className={cn("flex items-center gap-1.5 text-xs font-medium", left < 0 ? "text-warning" : "text-muted-foreground")}>
+                        <BoxesIcon className="size-3.5" /> From stock · {Number(sp.qty_in_stock)} on the shelf
+                        {kind === "invoice" && (left < 0 ? ` · not enough: stock will show ${left}` : ` · ${left} left once issued`)}
+                      </p>
+                    );
+                  })()}
                   {err && (
                     <p className="flex items-center gap-1.5 text-sm font-medium text-destructive">
                       <CircleAlertIcon className="size-4" /> {err}

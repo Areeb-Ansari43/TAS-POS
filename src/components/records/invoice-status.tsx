@@ -11,12 +11,12 @@ export const INVOICE_STATUS_LABELS: Record<string, string> = {
 };
 
 const STYLE: Record<string, string> = {
-  draft: "border-white/10 bg-white/5 text-muted-foreground",
+  draft: "border-ink/10 bg-ink/5 text-muted-foreground",
   issued: "border-warning/35 bg-warning/10 text-warning",
   part_paid: "border-warning/35 bg-warning/10 text-warning",
   paid: "border-success/30 bg-success/10 text-success",
-  void: "border-white/10 bg-white/5 text-muted-foreground line-through",
-  refunded: "border-white/10 bg-white/5 text-muted-foreground",
+  void: "border-ink/10 bg-ink/5 text-muted-foreground line-through",
+  refunded: "border-ink/10 bg-ink/5 text-muted-foreground",
 };
 
 /** "Paid £159.00", "Unpaid £159.00", "Part paid · £100.00 left". */

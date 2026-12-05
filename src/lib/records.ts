@@ -75,6 +75,7 @@ export type DocumentLine = {
   type: LineType;
   description: string;
   part_number: string | null;
+  part_id?: string | null;
   quantity: number;
   unit_price_pence: number;
   vat_rate_bp: number;
@@ -263,4 +264,56 @@ export type MotRecord = {
   failure_reasons: string | null;
   tester: string | null;
   created_at: string;
+};
+
+// ---- Parts stock ------------------------------------------------------------
+export type Part = {
+  id: string;
+  name: string;
+  part_number: string | null;
+  supplier: string | null;
+  location: string | null;
+  cost_pence: number | null;
+  sell_pence: number;
+  vat_rate_bp: number | null;
+  qty_in_stock: number;
+  low_stock_at: number;
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type StockReason = "opening" | "received" | "sold" | "returned" | "adjustment" | "count";
+export type StockMovement = {
+  id: number;
+  part_id: string;
+  change: number;
+  reason: StockReason;
+  invoice_id: string | null;
+  note: string | null;
+  qty_after: number | null;
+  created_by: string | null;
+  created_at: string;
+};
+
+export const STOCK_REASON_LABELS: Record<StockReason, string> = {
+  opening: "Opening stock",
+  received: "Goods in",
+  sold: "Used on invoice",
+  returned: "Back from void invoice",
+  adjustment: "Correction",
+  count: "Stock count",
+};
+
+/** Out of stock, or at/below the reorder level. */
+export function stockLevel(p: Pick<Part, "qty_in_stock" | "low_stock_at">): "out" | "low" | "ok" {
+  const q = Number(p.qty_in_stock);
+  if (q <= 0) return "out";
+  if (q <= Number(p.low_stock_at)) return "low";
+  return "ok";
+}
+
+export const formatQty = (n: number | string) => {
+  const v = Number(n);
+  return Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/0$/, "");
 };

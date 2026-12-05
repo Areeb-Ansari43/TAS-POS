@@ -11,6 +11,7 @@ import {
   PaletteIcon,
   SaveIcon,
   UsersIcon,
+  WandSparklesIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -23,6 +24,7 @@ import { keepValuesOnSubmit } from "@/components/form/submit";
 import { bpToPercent, penceToInput } from "@/lib/money";
 import type { BusinessSettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
+import { SUGGESTED_FOOTER, SUGGESTED_TERMS } from "@/lib/suggested-terms";
 import { saveSettingsAction, type ActionState } from "./actions";
 import { LogoUploader } from "./logo-uploader";
 import { ReaderPanel, type SumUpKeys } from "./reader-panel";
@@ -194,7 +196,7 @@ export function SettingsForm({
           <div className="grid gap-6">
             <Section title="VAT" description="Switch on only if you're VAT-registered.">
               <div className="grid gap-5">
-                <label htmlFor="vat_registered" className="flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-xl border bg-white/[0.02] px-4 py-3">
+                <label htmlFor="vat_registered" className="flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-xl border bg-ink/[0.02] px-4 py-3">
                   <span className="grid gap-0.5">
                     <span className="font-semibold">VAT-registered</span>
                     <span className="text-sm text-muted-foreground">{vatHint ?? "Invoices show VAT per line and your VAT number."}</span>
@@ -257,7 +259,7 @@ export function SettingsForm({
               </div>
               <p className="mt-5 text-sm text-muted-foreground">
                 Next invoice will be{" "}
-                <span className="rounded-md bg-white/5 px-2 py-1 font-mono text-foreground">
+                <span className="rounded-md bg-ink/5 px-2 py-1 font-mono text-foreground">
                   {s.invoice_prefix}
                   {String(invoiceNextNumber).padStart(4, "0")}
                 </span>
@@ -279,7 +281,7 @@ export function SettingsForm({
                 </Field>
               </div>
             </Section>
-            <Section title="Bank details" description="Optional. Shown on invoices for customers paying by bank transfer.">
+            <Section title="Bank details" description="Printed in the “How to pay” box on every invoice that still has money owing.">
               <div className="grid gap-5 md:grid-cols-3">
                 <Field id="bank_account_name" label="Account name" error={fe.bank_account_name}>
                   <Input {...fieldProps("bank_account_name", fe.bank_account_name)} defaultValue={s.bank_account_name ?? ""} />
@@ -335,12 +337,31 @@ export function SettingsForm({
                 </div>
               </div>
             </Section>
-            <Section title="Footer and terms">
+            <Section
+              title="Footer and terms"
+              description="Printed at the bottom of every invoice."
+            >
               <div className="grid gap-5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-fit"
+                  onClick={() => {
+                    const set = (id: string, v: string) => {
+                      const el = document.getElementById(id) as HTMLTextAreaElement | null;
+                      if (el) el.value = v;
+                    };
+                    set("invoice_footer", SUGGESTED_FOOTER);
+                    set("terms_and_conditions", SUGGESTED_TERMS);
+                    setDirty(true);
+                  }}
+                >
+                  <WandSparklesIcon /> Use suggested wording
+                </Button>
                 <Field id="invoice_footer" label="Invoice footer" hint="A short line at the bottom, e.g. “Thanks for your business”.">
                   <Textarea {...fieldProps("invoice_footer", undefined, true)} defaultValue={s.invoice_footer ?? ""} className="min-h-20" />
                 </Field>
-                <Field id="terms_and_conditions" label="Terms & conditions" hint="e.g. parts warranty statement. Printed in small type.">
+                <Field id="terms_and_conditions" label="Terms & conditions" hint="One per line. Printed in small type on every invoice.">
                   <Textarea {...fieldProps("terms_and_conditions", undefined, true)} defaultValue={s.terms_and_conditions ?? ""} className="min-h-36" />
                 </Field>
               </div>
@@ -357,7 +378,7 @@ export function SettingsForm({
         <div
           className={cn(
             "sticky bottom-4 z-20 mt-6 flex items-center justify-between gap-4 rounded-2xl border bg-popover/90 p-3 pl-5 shadow-2xl shadow-black/50 backdrop-blur-xl transition-[border-color] duration-300",
-            dirty ? "border-primary/50" : "border-white/10",
+            dirty ? "border-primary/50" : "border-ink/10",
           )}
         >
           <p className="text-sm text-muted-foreground" aria-live="polite">

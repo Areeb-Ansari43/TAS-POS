@@ -496,7 +496,7 @@ export async function renderInvoicePdf({ invoice: inv, lines, payments, refunds 
   // ---- Footer band on every page ----------------------------------------
   const pages = pdf.getPages();
   const foot1 = pdfSafe([bizName, [biz.address_line1, biz.town, biz.postcode].filter(Boolean).join(", "), biz.phone, biz.website].filter(Boolean).join("   |   "));
-  const foot2 = pdfSafe([biz.footer, biz.company_number && `Company no. ${biz.company_number}`, vatRegistered && biz.vat_number && `VAT ${biz.vat_number}`].filter(Boolean).join("   |   "));
+  const foot2 = pdfSafe([biz.footer ?? live.invoice_footer, biz.company_number && `Company no. ${biz.company_number}`, vatRegistered && biz.vat_number && `VAT ${biz.vat_number}`].filter(Boolean).join("   |   "));
   pages.forEach((p, i) => {
     p.drawRectangle({ x: 0, y: 0, width: W, height: FOOT, color: DARK });
     p.drawRectangle({ x: 0, y: FOOT, width: W, height: 3, color: ORANGE });

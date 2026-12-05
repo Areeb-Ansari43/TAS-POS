@@ -40,7 +40,7 @@ export function JobList({ jobs, show = "both", className }: { jobs: JobListItem[
           <li key={j.id} className="animate-rise" style={{ animationDelay: `${Math.min(i, 12) * 35}ms` }}>
             <Link
               href={`/jobs/${j.id}`}
-              className="group grid min-h-[4.5rem] grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1 rounded-xl border bg-card px-4 py-3 transition-[transform,background-color,border-color,box-shadow] duration-200 ease-[var(--ease-out)] hover:-translate-y-px hover:border-white/15 hover:bg-accent hover:shadow-[0_10px_30px_-18px_var(--primary)] focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none active:scale-[0.99]"
+              className="group grid min-h-[4.5rem] grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-1 rounded-xl border bg-card px-4 py-3 transition-[transform,background-color,border-color,box-shadow] duration-200 ease-[var(--ease-out)] hover:-translate-y-px hover:border-ink/15 hover:bg-accent hover:shadow-[0_10px_30px_-18px_var(--primary)] focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none active:scale-[0.99]"
             >
               {show !== "customer" && j.vehicle ? <Plate reg={j.vehicle.reg} size="sm" /> : <span className="font-mono text-sm text-muted-foreground">{j.job_number}</span>}
               <div className="min-w-0">
@@ -52,7 +52,7 @@ export function JobList({ jobs, show = "both", className }: { jobs: JobListItem[
                     {show === "both" && j.customer && <span className="font-normal text-muted-foreground"> · {j.customer.name}</span>}
                   </span>
                   {show !== "customer" && (
-                    <span className="shrink-0 rounded-md bg-white/6 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-muted-foreground">{j.job_number}</span>
+                    <span className="shrink-0 rounded-md bg-ink/6 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-muted-foreground">{j.job_number}</span>
                   )}
                 </p>
                 <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">

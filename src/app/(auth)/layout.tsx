@@ -8,7 +8,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       {/* Brand panel */}
       <section
         aria-hidden="true"
-        className="relative hidden overflow-hidden border-r border-white/5 bg-carbon lg:flex lg:flex-col"
+        className="relative hidden overflow-hidden border-r border-ink/5 bg-carbon lg:flex lg:flex-col"
       >
         {/* ember glow + racing stripes */}
         <div className="pointer-events-none absolute -top-40 -left-40 size-[42rem] rounded-full bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--primary)_30%,transparent),transparent)] blur-2xl" />

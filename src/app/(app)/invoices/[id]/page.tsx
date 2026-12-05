@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Plate } from "@/components/brand/plate";
 import { DocumentLinesTable } from "@/components/print/document-lines";
-import { DocumentEditor, type CatalogItem } from "@/components/records/document-editor";
+import { DocumentEditor, type CatalogItem, type StockPart } from "@/components/records/document-editor";
 import { InvoiceStatusBadge } from "@/components/records/invoice-status";
 import { QrCode } from "@/components/records/qr-code";
 import { CountUp } from "@/components/motion/count-up";
@@ -64,6 +64,7 @@ async function InvoiceDetail({ params }: { params: Promise<{ id: string }> }) {
   const number = inv.invoice_number ?? "Draft invoice";
 
   let catalog: CatalogItem[] = [];
+  let stock: StockPart[] = [];
   if (draft) {
     const supabase = await createClient();
     const { data } = await supabase
@@ -73,6 +74,13 @@ async function InvoiceDetail({ params }: { params: Promise<{ id: string }> }) {
       .order("sort_order")
       .order("name");
     catalog = (data ?? []) as CatalogItem[];
+    const { data: parts } = await supabase
+      .from("parts")
+      .select("id, name, part_number, sell_pence, vat_rate_bp, qty_in_stock")
+      .eq("active", true)
+      .order("name")
+      .limit(500);
+    stock = (parts ?? []) as StockPart[];
   }
 
   const publicUrl = `${env.siteUrl}/i/${inv.public_token}`;
@@ -130,6 +138,7 @@ async function InvoiceDetail({ params }: { params: Promise<{ id: string }> }) {
             initialLines={lines}
             initialNotes={inv.notes ?? ""}
             catalog={catalog}
+            stock={stock}
             labourRatePence={settings.labour_rate_pence}
             vatRegistered={settings.vat_registered}
             vatRateBp={settings.default_vat_rate_bp}

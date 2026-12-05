@@ -32,13 +32,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <div className="hidden border-t border-sidebar-border px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:block">
           <LiveClock className="text-lg" showDate={false} />
           <p className="text-xs text-muted-foreground">
-            Europe/London · press <kbd className="rounded border border-white/15 bg-white/5 px-1 font-mono">?</kbd> for shortcuts
+            Europe/London · press <kbd className="rounded border border-ink/15 bg-ink/5 px-1 font-mono">?</kbd> for shortcuts
           </p>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex print:hidden h-20 items-center gap-3 border-b border-white/5 bg-background/80 px-4 backdrop-blur-xl sm:px-6">
+        <header className="sticky top-0 z-30 flex print:hidden h-20 items-center gap-3 border-b border-ink/5 bg-background/80 px-4 backdrop-blur-xl sm:px-6">
           <PlateSearch className="w-full max-w-[19rem]" />
           <div className="ml-auto flex items-center gap-2">
             <Suspense fallback={<Skeleton className="h-12 w-44" />}>

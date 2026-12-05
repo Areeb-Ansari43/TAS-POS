@@ -5,6 +5,7 @@ import {
   CreditCardIcon,
   FileTextIcon,
   GaugeIcon,
+  PackageIcon,
   SettingsIcon,
   UsersIcon,
   type LucideIcon,
@@ -19,6 +20,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/payments", label: "Payments", icon: CreditCardIcon, shortcut: "G P" },
   { href: "/customers", label: "Customers", icon: UsersIcon, shortcut: "G C" },
   { href: "/vehicles", label: "Vehicles", icon: CarFrontIcon, shortcut: "G V" },
+  { href: "/stock", label: "Stock", icon: PackageIcon, shortcut: "G S" },
   { href: "/reports", label: "Reports", icon: BarChart3Icon, shortcut: "G R" },
   { href: "/settings", label: "Settings", icon: SettingsIcon, adminOnly: true },
 ];

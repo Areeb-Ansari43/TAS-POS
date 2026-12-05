@@ -25,9 +25,9 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
       href={item.href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group relative flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-2 text-[11px] font-semibold text-sidebar-foreground/70 transition-colors duration-150 outline-none hover:bg-white/[0.04] hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50",
+        "group relative flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-2 text-[11px] font-semibold text-sidebar-foreground/70 transition-colors duration-150 outline-none hover:bg-ink/[0.04] hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50",
         "lg:flex-row lg:justify-start lg:gap-3 lg:px-3.5 lg:text-[15px]",
-        active && "bg-white/[0.06] text-foreground hairline-top",
+        active && "bg-ink/[0.06] text-foreground hairline-top",
       )}
     >
       <span

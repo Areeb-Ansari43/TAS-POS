@@ -57,12 +57,12 @@ export function StaffPanel({ staff, meId }: { staff: StaffRow[]; meId: string })
             <li
               key={p.id}
               className={cn(
-                "grid gap-4 rounded-xl border bg-black/20 p-4 sm:grid-cols-[1fr_auto] sm:items-center",
+                "grid gap-4 rounded-xl border bg-shade/20 p-4 sm:grid-cols-[1fr_auto] sm:items-center",
                 !p.active && "opacity-60",
               )}
             >
               <div className="flex min-w-0 items-center gap-3">
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/5 font-display text-base font-bold">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-ink/5 font-display text-base font-bold">
                   {p.name
                     .split(/\s+/)
                     .map((x) => x[0])

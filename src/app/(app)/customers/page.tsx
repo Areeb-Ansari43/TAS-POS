@@ -79,9 +79,9 @@ async function CustomerList({ searchParams }: { searchParams: Promise<{ q?: stri
             <li key={c.id}>
               <Link
                 href={`/customers/${c.id}`}
-                className="flex min-h-16 items-center gap-4 rounded-xl border bg-card px-4 py-3 transition-colors hover:border-white/15 hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="flex min-h-16 items-center gap-4 rounded-xl border bg-card px-4 py-3 transition-colors hover:border-ink/15 hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
               >
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/5 font-display text-base font-bold">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-ink/5 font-display text-base font-bold">
                   {c.name.split(/\s+/).map((x: string) => x[0]).slice(0, 2).join("").toUpperCase()}
                 </span>
                 <div className="min-w-0 flex-1">

@@ -40,6 +40,11 @@ begin
     return;
   end if;
 
+  -- 0. A few parts on the shelf (one running low).
+  perform public.save_part('{"name":"Oil filter (Ford 1.0 EcoBoost)","part_number":"DM-OF-101","location":"Rack A1","supplier":"Euro Car Parts","cost_pence":420,"sell_pence":895,"low_stock_at":2,"opening_qty":6}'::jsonb);
+  perform public.save_part('{"name":"5W-30 engine oil (5L)","part_number":"DM-OIL-5L","location":"Oil bay","supplier":"Euro Car Parts","cost_pence":1900,"sell_pence":3450,"low_stock_at":2,"opening_qty":4}'::jsonb);
+  perform public.save_part('{"name":"Front brake pads (Corsa E)","part_number":"DM-BP-220","location":"Rack B2","supplier":"GSF","cost_pence":1650,"sell_pence":4200,"low_stock_at":2,"opening_qty":2}'::jsonb);
+
   -- 1. Paid service, cash.
   j := public.create_job(jsonb_build_object('reg', 'DM19SRV', 'customer_name', 'Sam Harper (demo)', 'customer_phone', '07700 900101',
         'customer_email', 'sam.demo@example.com', 'make', 'FORD', 'model', 'FOCUS', 'colour', 'BLUE', 'year', 2019,
@@ -47,8 +52,8 @@ begin
   inv := public.create_invoice_from_job(j);
   perform public.save_document_lines(inv, format('[
     {"type":"labour","description":"Full service","quantity":"2","unit_price_pence":6500,%1$s},
-    {"type":"part","description":"Oil filter","quantity":"1","unit_price_pence":895,%1$s},
-    {"type":"part","description":"5W-30 engine oil (5L)","quantity":"1","unit_price_pence":3450,%1$s},
+    {"type":"part","description":"Oil filter","part_number":"DM-OF-101","quantity":"1","unit_price_pence":895,%1$s},
+    {"type":"part","description":"5W-30 engine oil (5L)","part_number":"DM-OIL-5L","quantity":"1","unit_price_pence":3450,%1$s},
     {"type":"sundry","description":"Shop sundries","quantity":"1","unit_price_pence":500,%1$s}]', ln)::jsonb);
   perform public.issue_invoice(inv);
   perform public.record_manual_payment(inv, 'cash', (select balance_due_pence from public.invoices where id = inv), 25000);
@@ -73,7 +78,7 @@ begin
   inv := public.create_invoice_from_job(j);
   perform public.save_document_lines(inv, format('[
     {"type":"mot","description":"MOT test","quantity":"1","unit_price_pence":5485,"vat_rate_bp":0},
-    {"type":"part","description":"Front brake pads","quantity":"1","unit_price_pence":4200,%1$s},
+    {"type":"part","description":"Front brake pads","part_number":"DM-BP-220","quantity":"1","unit_price_pence":4200,%1$s},
     {"type":"labour","description":"Fit front brake pads","quantity":"1","unit_price_pence":6500,%1$s}]', ln)::jsonb);
   perform public.issue_invoice(inv);
   perform public.record_manual_payment(inv, 'bank_transfer', (select balance_due_pence from public.invoices where id = inv));
@@ -104,7 +109,7 @@ begin
         'make', 'BMW', 'model', '320D', 'colour', 'BLACK', 'year', 2012, 'mileage_in', 121800,
         'fault_description', 'Price for timing chain', 'status', 'quote'));
 
-  raise notice 'Demo data added: 5 vehicles, 7 job cards, 4 invoices.';
+  raise notice 'Demo data added: 3 parts, 5 vehicles, 7 job cards, 4 invoices.';
 end $$;
 
 reset role;

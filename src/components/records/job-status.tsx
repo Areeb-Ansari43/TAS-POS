@@ -7,7 +7,7 @@ export const CATEGORY_STYLE: Record<JobCategory, { dot: string; chip: string; ic
   quote: { dot: "bg-sky-400", chip: "border-sky-400/30 bg-sky-400/10 text-sky-300", icon: FileTextIcon, glow: "shadow-[0_0_12px_rgb(56_189_248)]" },
   in_progress: { dot: "bg-primary", chip: "border-primary/35 bg-primary/12 text-primary", icon: WrenchIcon, glow: "shadow-[0_0_12px_var(--primary)]" },
   completed: { dot: "bg-success", chip: "border-success/30 bg-success/10 text-success", icon: CheckCheckIcon, glow: "shadow-[0_0_12px_var(--success)]" },
-  cancelled: { dot: "bg-white/30", chip: "border-white/10 bg-white/5 text-muted-foreground", icon: XCircleIcon, glow: "" },
+  cancelled: { dot: "bg-ink/30", chip: "border-ink/10 bg-ink/5 text-muted-foreground", icon: XCircleIcon, glow: "" },
 };
 
 export const statusStyle = (s: JobStatus) => CATEGORY_STYLE[jobCategory(s)];

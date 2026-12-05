@@ -66,7 +66,7 @@ async function AccountContent() {
         {devices?.length ? (
           <ul className="grid gap-2">
             {devices.map((d) => (
-              <li key={d.id} className="flex items-center gap-3 rounded-xl border bg-black/20 p-3 pl-4">
+              <li key={d.id} className="flex items-center gap-3 rounded-xl border bg-shade/20 p-3 pl-4">
                 <LaptopIcon className="size-5 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{d.label ?? "Device"}</p>

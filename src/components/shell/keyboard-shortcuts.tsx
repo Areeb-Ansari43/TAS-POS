@@ -63,7 +63,7 @@ export function KeyboardShortcuts({ isAdmin }: { isAdmin: boolean }) {
     <>
       {pendingG && (
         <div role="status" className="animate-pop fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full border bg-card px-4 py-2 text-sm font-semibold shadow-2xl shadow-black/60 print:hidden">
-          Go to… <Kbd>D</Kbd> <Kbd>J</Kbd> <Kbd>I</Kbd> <Kbd>P</Kbd> <Kbd>C</Kbd> <Kbd>V</Kbd> <Kbd>R</Kbd>
+          Go to… <Kbd>D</Kbd> <Kbd>J</Kbd> <Kbd>I</Kbd> <Kbd>P</Kbd> <Kbd>C</Kbd> <Kbd>V</Kbd> <Kbd>S</Kbd> <Kbd>R</Kbd>
         </div>
       )}
       <Dialog open={open} onOpenChange={setOpen}>
@@ -110,5 +110,5 @@ function ShortcutList({ items }: { items: { keys: string[]; label: string }[] })
 }
 
 export function Kbd({ children }: { children: React.ReactNode }) {
-  return <kbd className="inline-grid h-6 min-w-6 place-items-center rounded-md border border-white/15 border-b-white/25 bg-white/5 px-1.5 font-mono text-xs font-semibold">{children}</kbd>;
+  return <kbd className="inline-grid h-6 min-w-6 place-items-center rounded-md border border-ink/15 border-b-ink/25 bg-ink/5 px-1.5 font-mono text-xs font-semibold">{children}</kbd>;
 }

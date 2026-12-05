@@ -119,7 +119,7 @@ export async function Reconcile({ day, today }: { day: string; today: string }) 
               const p = "ours" in r ? r.ours : null;
               const t = "theirs" in r ? r.theirs : null;
               return (
-                <li key={i} className="animate-rise flex flex-wrap items-center gap-3 rounded-xl border bg-black/20 p-3.5" style={{ animationDelay: `${Math.min(i, 10) * 30}ms` }}>
+                <li key={i} className="animate-rise flex flex-wrap items-center gap-3 rounded-xl border bg-shade/20 p-3.5" style={{ animationDelay: `${Math.min(i, 10) * 30}ms` }}>
                   <style.icon className={cn("size-5 shrink-0", style.tone)} />
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">

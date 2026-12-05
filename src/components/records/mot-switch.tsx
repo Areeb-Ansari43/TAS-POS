@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
 export function MotSwitch({ defaultOn = false, disabled }: { defaultOn?: boolean; disabled?: boolean }) {
   const [on, setOn] = useState(defaultOn);
   return (
-    <label className={cn("flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors duration-300", on ? "border-emerald-400/40 bg-emerald-400/8" : "bg-black/20")}>
-      <span className={cn("grid size-10 shrink-0 place-items-center rounded-lg transition-colors", on ? "bg-emerald-400/20 text-emerald-300" : "bg-white/5 text-muted-foreground")}>
+    <label className={cn("flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors duration-300", on ? "border-emerald-400/40 bg-emerald-400/8" : "bg-shade/20")}>
+      <span className={cn("grid size-10 shrink-0 place-items-center rounded-lg transition-colors", on ? "bg-emerald-400/20 text-emerald-300" : "bg-ink/5 text-muted-foreground")}>
         <ClipboardCheckIcon className="size-5" />
       </span>
       <span className="flex-1">

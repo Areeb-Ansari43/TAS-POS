@@ -22,6 +22,8 @@ export type AuditAction =
   | "job.status"
   | "job.mot"
   | "cash.count"
+  | "stock.part"
+  | "stock.adjust"
   | "report.export"
   | "estimate.create"
   | "estimate.issue"

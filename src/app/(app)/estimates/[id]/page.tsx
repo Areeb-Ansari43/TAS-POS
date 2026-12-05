@@ -15,7 +15,7 @@ import { getSettings } from "@/lib/settings";
 import { loadEstimate } from "@/lib/estimates";
 import { formatPence } from "@/lib/money";
 import { formatDate, formatDateTime } from "@/lib/records";
-import { DocumentEditor, type CatalogItem } from "@/components/records/document-editor";
+import { DocumentEditor, type CatalogItem, type StockPart } from "@/components/records/document-editor";
 import { issueEstimateAction, saveEstimateAction } from "../actions";
 import { ApprovalPanel } from "./approval";
 
@@ -38,6 +38,7 @@ async function EstimateDetail({ params }: { params: Promise<{ id: string }> }) {
   const draft = e.status === "draft";
 
   let catalog: CatalogItem[] = [];
+  let stock: StockPart[] = [];
   if (draft) {
     const supabase = await createClient();
     const { data } = await supabase
@@ -47,6 +48,13 @@ async function EstimateDetail({ params }: { params: Promise<{ id: string }> }) {
       .order("sort_order")
       .order("name");
     catalog = (data ?? []) as CatalogItem[];
+    const { data: parts } = await supabase
+      .from("parts")
+      .select("id, name, part_number, sell_pence, vat_rate_bp, qty_in_stock")
+      .eq("active", true)
+      .order("name")
+      .limit(500);
+    stock = (parts ?? []) as StockPart[];
   }
 
   const status = e.approved_at ? (
@@ -103,6 +111,7 @@ async function EstimateDetail({ params }: { params: Promise<{ id: string }> }) {
           initialLines={lines}
           initialNotes={e.notes ?? ""}
           catalog={catalog}
+          stock={stock}
           labourRatePence={settings.labour_rate_pence}
           vatRegistered={settings.vat_registered}
           vatRateBp={settings.default_vat_rate_bp}

@@ -84,8 +84,8 @@ select pg_temp.act_as('00000000-0000-0000-0000-0000000000a1', '11111111-1111-111
 select is(public.is_admin(), true, 'verified admin is admin');
 update business_settings set business_name = 'The Auto Surgeon', vat_registered = true;
 select is((select business_name from business_settings), 'The Auto Surgeon', 'admin can change settings');
-select is((select count(*) from audit_log where action = 'settings.update')::int, 1, 'settings change is audited');
-select ok((select details ? 'vat_registered' from audit_log where action = 'settings.update'),
+select is((select count(*) from audit_log where action = 'settings.update' and user_id = '00000000-0000-0000-0000-0000000000a1')::int, 1, 'settings change is audited');
+select ok((select details ? 'vat_registered' from audit_log where action = 'settings.update' and user_id = '00000000-0000-0000-0000-0000000000a1'),
   'audit records which fields changed');
 reset role;
 

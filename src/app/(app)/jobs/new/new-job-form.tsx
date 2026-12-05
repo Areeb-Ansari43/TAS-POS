@@ -102,7 +102,7 @@ export function NewJobForm({ initialReg, initialCustomer }: { initialReg: string
   return (
     <form onSubmit={keepValuesOnSubmit(action)} noValidate className="grid gap-6 xl:grid-cols-[1.05fr_1fr]">
       <p className="flex items-center gap-2 text-sm text-muted-foreground xl:col-span-2">
-        <span className="rounded-full bg-white/6 px-2.5 py-1 font-semibold text-foreground">Date in: Today</span> Job cards are dated automatically.
+        <span className="rounded-full bg-ink/6 px-2.5 py-1 font-semibold text-foreground">Date in: Today</span> Job cards are dated automatically.
       </p>
       {lookup && <input type="hidden" name="lookup" value={JSON.stringify(lookup)} />}
       {state?.error && state.fieldErrors && (
@@ -116,8 +116,8 @@ export function NewJobForm({ initialReg, initialCustomer }: { initialReg: string
           <div className="grid gap-5">
             <Field id="reg" label="Registration" required error={fe.reg}>
               <div className="flex gap-2">
-                <div className="flex h-16 flex-1 items-stretch overflow-hidden rounded-lg border-2 border-black/80 bg-plate-yellow focus-within:ring-[3px] focus-within:ring-plate-yellow/40">
-                  <span aria-hidden className="grid w-10 place-items-center border-r-2 border-black/15 font-display text-sm font-extrabold text-plate-ink/80">
+                <div className="flex h-16 flex-1 items-stretch overflow-hidden rounded-lg border-2 border-shade/80 bg-plate-yellow focus-within:ring-[3px] focus-within:ring-plate-yellow/40">
+                  <span aria-hidden className="grid w-10 place-items-center border-r-2 border-shade/15 font-display text-sm font-extrabold text-plate-ink/80">
                     UK
                   </span>
                   <input
@@ -171,7 +171,7 @@ export function NewJobForm({ initialReg, initialCustomer }: { initialReg: string
               </div>
             )}
             {lookupNote && (
-              <p className="flex items-start gap-2 rounded-xl bg-white/5 px-3.5 py-3 text-sm text-muted-foreground">
+              <p className="flex items-start gap-2 rounded-xl bg-ink/5 px-3.5 py-3 text-sm text-muted-foreground">
                 <InfoIcon className="mt-0.5 size-4 shrink-0" /> {lookupNote}
               </p>
             )}
@@ -280,7 +280,7 @@ export function NewJobForm({ initialReg, initialCustomer }: { initialReg: string
 function StartChoice() {
   const [v, setV] = useState<"in_progress" | "quote" | "completed">("in_progress");
   return (
-    <div role="radiogroup" className="grid grid-cols-3 gap-1 rounded-xl border bg-black/20 p-1">
+    <div role="radiogroup" className="grid grid-cols-3 gap-1 rounded-xl border bg-shade/20 p-1">
       <input type="hidden" name="start" value={v} />
       {(
         [

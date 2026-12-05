@@ -82,7 +82,7 @@ async function CustomerDetail({ params }: { params: Promise<{ id: string }> }) {
                   <li key={v.id}>
                     <Link
                       href={`/vehicles/${v.id}`}
-                      className="flex flex-wrap items-center gap-4 rounded-xl border bg-black/20 p-3.5 transition-colors hover:border-white/15 hover:bg-accent"
+                      className="flex flex-wrap items-center gap-4 rounded-xl border bg-shade/20 p-3.5 transition-colors hover:border-ink/15 hover:bg-accent"
                     >
                       <Plate reg={v.reg} />
                       <div className="min-w-0 flex-1">

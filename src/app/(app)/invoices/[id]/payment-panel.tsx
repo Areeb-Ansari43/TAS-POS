@@ -115,11 +115,11 @@ export function PaymentPanel({
               style={{ animationDelay: `${i * 50}ms` }}
               className={cn(
                 "group animate-rise relative flex items-center gap-3.5 overflow-hidden rounded-2xl border py-3 pr-12 pl-3 text-left transition-[border-color,box-shadow,transform,background-color] duration-200 ease-[var(--ease-out)] active:scale-[0.98]",
-                active ? "border-primary bg-card shadow-[0_0_0_1px_var(--color-primary),0_12px_34px_-14px_var(--color-primary)]" : "bg-black/20 hover:translate-x-0.5 hover:border-white/20",
+                active ? "border-primary bg-card shadow-[0_0_0_1px_var(--color-primary),0_12px_34px_-14px_var(--color-primary)]" : "bg-shade/20 hover:translate-x-0.5 hover:border-ink/20",
               )}
             >
               <span aria-hidden className={cn("pointer-events-none absolute inset-0 bg-gradient-to-br to-transparent opacity-0 transition-opacity duration-300", m.accent, active && "opacity-100")} />
-              <span className={cn("relative grid size-11 shrink-0 place-items-center rounded-xl transition-[background-color,color,transform] duration-300", active ? "scale-105 bg-primary text-primary-foreground" : "bg-white/6 text-muted-foreground group-hover:text-foreground")}>
+              <span className={cn("relative grid size-11 shrink-0 place-items-center rounded-xl transition-[background-color,color,transform] duration-300", active ? "scale-105 bg-primary text-primary-foreground" : "bg-ink/6 text-muted-foreground group-hover:text-foreground")}>
                 <m.icon className="size-6" />
               </span>
               <span className="relative grid min-w-0 gap-0.5">
@@ -130,7 +130,7 @@ export function PaymentPanel({
                 aria-hidden
                 className={cn(
                   "absolute top-1/2 right-4 grid size-6 -translate-y-1/2 place-items-center rounded-full border-2 transition-all duration-200",
-                  active ? "scale-100 border-primary bg-primary text-primary-foreground" : "scale-90 border-white/20",
+                  active ? "scale-100 border-primary bg-primary text-primary-foreground" : "scale-90 border-ink/20",
                 )}
               >
                 {active && <CheckIcon className="animate-pop size-3.5" strokeWidth={3} />}

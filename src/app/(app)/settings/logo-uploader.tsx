@@ -39,7 +39,7 @@ export function LogoUploader({ logo }: { logo: string | null }) {
   return (
     <Section title="Logo" description="PNG with a transparent background works best. Max 2 MB. Appears on invoices and emails.">
       <div className="flex flex-wrap items-center gap-6">
-        <div className="grid h-32 w-72 place-items-center overflow-hidden rounded-xl border border-dashed border-white/15 bg-[repeating-conic-gradient(#ffffff08_0_25%,transparent_0_50%)] bg-[length:16px_16px] p-3">
+        <div className="grid h-32 w-72 place-items-center overflow-hidden rounded-xl border border-dashed border-ink/15 bg-[repeating-conic-gradient(#ffffff08_0_25%,transparent_0_50%)] bg-[length:16px_16px] p-3">
           {shown ? (
             // eslint-disable-next-line @next/next/no-img-element -- user-uploaded, from Supabase Storage
             <img src={shown} alt="Current logo" className="max-h-full max-w-full object-contain" />

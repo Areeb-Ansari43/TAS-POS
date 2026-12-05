@@ -123,7 +123,7 @@ export function MotPanel({ jobId, record, mileageIn, currentExpiry, locked }: { 
                 onClick={() => setResult(k)}
                 className={cn(
                   "grid min-h-20 place-items-center gap-1 rounded-xl border p-3 text-sm font-semibold transition-[background-color,box-shadow,transform] duration-200 active:scale-[0.97]",
-                  on ? cn(s.on, s.ring, "border-transparent") : "bg-black/20 text-muted-foreground hover:text-foreground",
+                  on ? cn(s.on, s.ring, "border-transparent") : "bg-shade/20 text-muted-foreground hover:text-foreground",
                 )}
               >
                 <Icon className="size-6" />
@@ -197,7 +197,7 @@ export function MotPanel({ jobId, record, mileageIn, currentExpiry, locked }: { 
 
 function Notes({ title, text, tone }: { title: string; text: string; tone: string }) {
   return (
-    <div className="rounded-xl border bg-black/20 p-3.5">
+    <div className="rounded-xl border bg-shade/20 p-3.5">
       <p className={cn("mb-1.5 text-xs font-bold tracking-wider uppercase", tone)}>{title}</p>
       <ul className="grid gap-1 text-sm">
         {text

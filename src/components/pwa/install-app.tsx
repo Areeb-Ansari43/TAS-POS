@@ -118,7 +118,7 @@ export function InstallHelpDialog({ open, onOpenChange }: { open: boolean; onOpe
         </DialogHeader>
         <ol className="grid gap-3">
           {steps.map((step, i) => (
-            <li key={i} className="flex gap-3 rounded-xl border bg-black/20 p-3.5 text-[15px] leading-snug">
+            <li key={i} className="flex gap-3 rounded-xl border bg-shade/20 p-3.5 text-[15px] leading-snug">
               <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary/15 font-display text-sm font-bold text-primary">
                 {i + 1}
               </span>

@@ -156,14 +156,14 @@ async function Payments({ searchParams }: { searchParams: Promise<SP> }) {
                   href={p.invoice ? `/invoices/${p.invoice.id}` : "#"}
                   className={cn("group flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border bg-card p-4 transition-all hover:-translate-y-0.5 hover:border-primary/40", !ok && "opacity-60")}
                 >
-                  <span className={cn("grid size-10 place-items-center rounded-xl", ok ? "bg-success/10 text-success" : "bg-white/5 text-muted-foreground")}>
+                  <span className={cn("grid size-10 place-items-center rounded-xl", ok ? "bg-success/10 text-success" : "bg-ink/5 text-muted-foreground")}>
                     <Icon className="size-5" />
                   </span>
                   <Plate reg={p.reg} size="sm" />
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-2 font-semibold">
                       <span className="truncate">{p.customer_name}</span>
-                      {p.invoice?.invoice_number && <span className="rounded-md bg-white/5 px-1.5 py-0.5 font-mono text-xs text-muted-foreground">{p.invoice.invoice_number}</span>}
+                      {p.invoice?.invoice_number && <span className="rounded-md bg-ink/5 px-1.5 py-0.5 font-mono text-xs text-muted-foreground">{p.invoice.invoice_number}</span>}
                     </p>
                     <p className="truncate text-sm text-muted-foreground">
                       {PAYMENT_METHOD_LABELS[p.method]}

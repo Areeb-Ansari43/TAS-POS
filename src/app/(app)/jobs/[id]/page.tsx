@@ -126,7 +126,7 @@ async function JobDetail({ params }: { params: Promise<{ id: string }> }) {
                   <Link
                     key={i.id}
                     href={`/invoices/${i.id}`}
-                    className="flex flex-wrap items-center gap-3 rounded-xl border bg-black/20 p-3.5 transition-colors hover:border-white/15 hover:bg-accent"
+                    className="flex flex-wrap items-center gap-3 rounded-xl border bg-shade/20 p-3.5 transition-colors hover:border-ink/15 hover:bg-accent"
                   >
                     <ReceiptIcon className="size-5 text-primary" />
                     <div className="min-w-0 flex-1">
@@ -150,7 +150,7 @@ async function JobDetail({ params }: { params: Promise<{ id: string }> }) {
                 <Link
                   key={e.id}
                   href={`/estimates/${e.id}`}
-                  className="flex flex-wrap items-center gap-3 rounded-xl border bg-black/20 p-3.5 transition-colors hover:border-white/15 hover:bg-accent"
+                  className="flex flex-wrap items-center gap-3 rounded-xl border bg-shade/20 p-3.5 transition-colors hover:border-ink/15 hover:bg-accent"
                 >
                   <FileTextIcon className="size-5 text-muted-foreground" />
                   <div className="min-w-0 flex-1">
@@ -183,7 +183,7 @@ async function JobDetail({ params }: { params: Promise<{ id: string }> }) {
         <div className="grid content-start gap-6">
           <Section title="Customer & vehicle">
             <div className="grid gap-3">
-              <Link href={`/customers/${job.customer.id}`} className="flex items-center gap-3 rounded-xl border bg-black/20 p-3.5 transition-colors hover:border-white/15 hover:bg-accent">
+              <Link href={`/customers/${job.customer.id}`} className="flex items-center gap-3 rounded-xl border bg-shade/20 p-3.5 transition-colors hover:border-ink/15 hover:bg-accent">
                 <span className="grid size-10 place-items-center rounded-lg bg-primary/15 text-primary">
                   <UserIcon className="size-5" />
                 </span>
@@ -192,7 +192,7 @@ async function JobDetail({ params }: { params: Promise<{ id: string }> }) {
                   <p className="truncate text-sm text-muted-foreground">{[job.customer.phone, job.customer.email].filter(Boolean).join(" · ") || "No contact details"}</p>
                 </div>
               </Link>
-              <Link href={`/vehicles/${job.vehicle.id}`} className="grid gap-3 rounded-xl border bg-black/20 p-3.5 transition-colors hover:border-white/15 hover:bg-accent">
+              <Link href={`/vehicles/${job.vehicle.id}`} className="grid gap-3 rounded-xl border bg-shade/20 p-3.5 transition-colors hover:border-ink/15 hover:bg-accent">
                 <div className="flex items-center gap-3">
                   <Plate reg={job.vehicle.reg} size="sm" />
                   <p className="font-semibold">{vehicleTitle(job.vehicle)}</p>
@@ -212,7 +212,7 @@ async function JobDetail({ params }: { params: Promise<{ id: string }> }) {
           </Section>
           <Section title="Timeline">
             {!locked && <NoteForm jobId={job.id} />}
-            <ol className="mt-5 grid gap-4 border-l border-white/10 pl-5">
+            <ol className="mt-5 grid gap-4 border-l border-ink/10 pl-5">
               {((events ?? []) as JobEvent[]).map((e) => {
                 const Icon =
                   e.kind === "note"

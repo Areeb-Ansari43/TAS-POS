@@ -52,7 +52,7 @@ export async function Unpaid() {
           const late = r.due_date && r.due_date < today ? daysBetween(r.due_date, today) : 0;
           return (
             <li key={r.id} className="animate-rise" style={{ animationDelay: `${Math.min(i, 12) * 30}ms` }}>
-              <Link href={`/invoices/${r.id}`} className="group flex flex-wrap items-center gap-4 rounded-xl border bg-card px-4 py-3 transition-[transform,background-color,border-color] duration-200 hover:-translate-y-px hover:border-white/15 hover:bg-accent">
+              <Link href={`/invoices/${r.id}`} className="group flex flex-wrap items-center gap-4 rounded-xl border bg-card px-4 py-3 transition-[transform,background-color,border-color] duration-200 hover:-translate-y-px hover:border-ink/15 hover:bg-accent">
                 <Plate reg={r.vehicle_reg} size="sm" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">
@@ -63,7 +63,7 @@ export async function Unpaid() {
                     {r.customer_phone && ` · ${r.customer_phone}`}
                   </p>
                 </div>
-                <span className={cn("rounded-full px-2.5 py-1 text-xs font-bold", late > 30 ? "bg-destructive/15 text-destructive" : late > 0 ? "bg-warning/15 text-warning" : "bg-white/6 text-muted-foreground")}>
+                <span className={cn("rounded-full px-2.5 py-1 text-xs font-bold", late > 30 ? "bg-destructive/15 text-destructive" : late > 0 ? "bg-warning/15 text-warning" : "bg-ink/6 text-muted-foreground")}>
                   {late > 0 ? `${late} ${late === 1 ? "day" : "days"} late` : r.due_date ? `Due ${formatDate(r.due_date)}` : "Due on receipt"}
                 </span>
                 <span className="font-display text-xl font-extrabold tabular-nums">{formatPence(r.balance_due_pence)}</span>

@@ -15,6 +15,9 @@ Point of sale, job cards and invoicing for The Auto Surgeon. Next.js (App Router
 - **Phase 4 – Payments**: cash (works out change), bank transfer, SumUp Solo card payments with refunds. A card payment is only marked paid once SumUp confirms it.
 - **Phase 5 – Tracking & reports**: dashboard takings, end-of-day Z-report with a cash-drawer count, SumUp check (till against SumUp's own transaction list), unpaid invoices by age, CSV exports for the accountant, audit log viewer (admins).
 - **Phase 6 – Polish**: loading and error screens, offline bar, keyboard shortcuts, tablet layout, demo data, animations.
+- **Parts stock**: parts on the shelf with cost, price, shelf location and a low-stock level. Add them to invoices with **From stock** (or type the part number); they come off stock when the invoice is issued and go back if it's voided. Goods in, counts and corrections are all kept in each part's history. The dashboard warns when something runs low.
+- **Light mode**: account menu → Light mode. Saved on each device.
+- **Dashboard**: today's takings, the workshop, a live feed of recent activity, and the setup checklist.
 
 ## How sign-in security works
 
@@ -65,7 +68,7 @@ npm run create-admin -- --email you@your-domain.co.uk --name "Your Name"
 ```bash
 npm run dev
 ```
-Open http://localhost:3000, sign in, enter the emailed code, then fill in **Settings**. Add your bank details there: they appear in the "How to pay" box on invoices.
+Open http://localhost:3000, sign in, enter the emailed code, then fill in **Settings**. Add your bank details (Bank & terms): they appear in the "How to pay" box on invoices. Suggested terms & conditions are filled in for you (Branding → Footer and terms); change the storage charge to suit.
 
 ### 5. SumUp Solo
 All SumUp calls run on the server. The keys are never sent to the browser.
@@ -97,7 +100,7 @@ Cache Components is off because OpenNext doesn't support it on Workers yet. Ever
 
 ## Using it day to day
 
-- **Keyboard shortcuts** (press `?` in the app): `/` search a reg, `N` new job card, `G` then `D` `J` `I` `P` `C` `V` `R` to jump to Dashboard, Jobs, Invoices, Payments, Customers, Vehicles or Reports.
+- **Keyboard shortcuts** (press `?` in the app): `/` search a reg, `N` new job card, `G` then `D` `J` `I` `P` `C` `V` `S` `R` to jump to Dashboard, Jobs, Invoices, Payments, Customers, Vehicles, Stock or Reports.
 - **End of day**: Reports → End of day. Count the drawer, enter the float and the cash counted; it tells you if you're over or short and keeps every count. Print the Z-report if you want a paper copy.
 - **SumUp check**: Reports → SumUp check lists any card payment that doesn't match SumUp's own record for that day.
 - **Accountant**: Reports → Export gives CSVs of payments, invoices and refunds for any date range up to a year.
@@ -114,7 +117,7 @@ For a local or test project only (never the live one), after creating an admin:
 ```bash
 psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/demo-data.sql
 ```
-It adds five demo vehicles (regs starting `DM`), seven job cards (including a car with two jobs and an MOT fail then pass), and four invoices: paid, part paid, a draft and an MOT. Running it twice adds nothing.
+It adds three demo parts, five demo vehicles (regs starting `DM`), seven job cards (including a car with two jobs and an MOT fail then pass), and four invoices: paid, part paid, a draft and an MOT. Running it twice adds nothing.
 
 ## Tests
 ```bash
@@ -124,7 +127,7 @@ Unit tests: money, UK reg formats, 2FA crypto.
 ```bash
 npm run test:db
 ```
-pgTAP: RLS and 2FA enforcement, locked invoices, gap-free numbering, the payment state machine, card payments and refunds, MOT records and cash counts. It starts a throwaway Postgres in Docker. With the CLI stack running, `npx supabase test db` runs the same tests.
+pgTAP: RLS and 2FA enforcement, locked invoices, gap-free numbering, the payment state machine, card payments and refunds, MOT records, cash counts and parts stock. It starts a throwaway Postgres in Docker. With the CLI stack running, `npx supabase test db` runs the same tests.
 
 ## Conventions
 - Money is integer pence everywhere (`src/lib/money.ts`). VAT rates are basis points (20% = 2000).

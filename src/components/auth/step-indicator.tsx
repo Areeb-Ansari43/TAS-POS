@@ -12,7 +12,7 @@ export function StepIndicator({ step }: { step: 1 | 2 }) {
             <div
               className={cn(
                 "h-1 rounded-full transition-colors duration-300",
-                state === "todo" ? "bg-white/10" : "bg-primary",
+                state === "todo" ? "bg-ink/10" : "bg-primary",
                 state === "current" && "shadow-[0_0_12px_var(--primary)]",
               )}
             />

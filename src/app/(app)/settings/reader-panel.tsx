@@ -116,7 +116,7 @@ export function ReaderPanel({ settings: s, error, onDirty, keys }: { settings: B
           <Field id="sumup_merchant_code" label="Merchant code" error={error} hint="Find it in the SumUp dashboard: your profile menu shows the merchant code (e.g. MH4H92C7). Save settings after changing it.">
             <Input {...fieldProps("sumup_merchant_code", error, true)} defaultValue={s.sumup_merchant_code ?? ""} placeholder="e.g. MH4H92C7" className="max-w-xs font-mono uppercase" />
           </Field>
-          <label htmlFor="sumup_sandbox_mode" className="flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-xl border bg-white/[0.02] px-4 py-3">
+          <label htmlFor="sumup_sandbox_mode" className="flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-xl border bg-ink/[0.02] px-4 py-3">
             <span className="grid gap-0.5">
               <span className="flex items-center gap-2 font-semibold">
                 <FlaskConicalIcon className="size-4 text-warning" /> Sandbox mode
@@ -144,7 +144,7 @@ export function ReaderPanel({ settings: s, error, onDirty, keys }: { settings: B
       </Section>
 
       <Section title="Card reader" description="Pair the SumUp Solo so the till can send amounts to it.">
-        <div className={cn("flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-black/20 p-5 transition-colors", statusKey === "ready" && "border-success/40", statusKey === "offline" && "border-destructive/40")}>
+        <div className={cn("flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-shade/20 p-5 transition-colors", statusKey === "ready" && "border-success/40", statusKey === "offline" && "border-destructive/40")}>
           <div className="flex items-center gap-4">
             <div className={cn("relative grid size-14 place-items-center rounded-xl border bg-card", statusKey === "ready" && "text-success")}>
               <Icon className="size-6" />
@@ -197,7 +197,7 @@ export function ReaderPanel({ settings: s, error, onDirty, keys }: { settings: B
                 "Type that code here and press Pair reader.",
               ].map((step, i) => (
                 <li key={step} className="flex gap-3">
-                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-white/5 font-display text-sm font-bold text-primary tabular">{i + 1}</span>
+                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ink/5 font-display text-sm font-bold text-primary tabular">{i + 1}</span>
                   {step}
                 </li>
               ))}

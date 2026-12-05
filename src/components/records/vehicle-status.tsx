@@ -6,7 +6,7 @@ function tone(days: number | null, bad: boolean) {
   if (bad || (days !== null && days < 0)) return "border-destructive/30 bg-destructive/10 text-destructive";
   if (days !== null && days <= 30) return "border-warning/30 bg-warning/10 text-warning";
   if (days !== null) return "border-success/30 bg-success/10 text-success";
-  return "border-white/10 bg-white/5 text-muted-foreground";
+  return "border-ink/10 bg-ink/5 text-muted-foreground";
 }
 
 /** MOT and road tax at a glance, from the last DVLA/DVSA lookup. */

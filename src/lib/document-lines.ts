@@ -2,11 +2,13 @@
 import type { LineType } from "@/lib/vat";
 
 const TYPES: LineType[] = ["labour", "part", "sundry", "mot", "other"];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type LinePayload = {
   type: LineType;
   description: string;
   part_number: string | null;
+  part_id?: string | null;
   quantity: string; // up to 2dp, e.g. "1.5"
   unit_price_pence: number;
   vat_rate_bp: number;
@@ -34,6 +36,7 @@ export function checkLines(lines: unknown): { lines?: LinePayload[]; error?: str
       type: l.type as LineType,
       description,
       part_number: String(l.part_number ?? "").trim().slice(0, 60) || null,
+      part_id: typeof l.part_id === "string" && UUID.test(l.part_id) ? l.part_id : null,
       quantity: qty,
       unit_price_pence: price,
       vat_rate_bp: vat,
