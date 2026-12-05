@@ -7,6 +7,7 @@ import { env } from "@/lib/env";
 export async function createClient() {
   const cookieStore = await cookies();
   return createServerClient(env.supabaseUrl, env.supabaseAnonKey, {
+    cookieOptions: { secure: env.isProduction, sameSite: "lax", path: "/" },
     cookies: {
       getAll() {
         return cookieStore.getAll();

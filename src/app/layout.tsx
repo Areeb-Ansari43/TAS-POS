@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { Barlow, Barlow_Condensed, JetBrains_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -42,11 +43,26 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const h = await headers();
+  // Set by the proxy for every request (and stripped from anything a browser sends).
+  const nonce = h.get("x-nonce") ?? undefined;
+  const customerInvoice = h.get("x-public-invoice") === "1";
+  const fonts = `${barlow.variable} ${barlowCondensed.variable} ${jetbrains.variable}`;
+
+  if (customerInvoice) {
+    // The customer's invoice page: always light, no staff app, no service worker.
+    return (
+      <html lang="en-GB" className={`light ${fonts}`}>
+        <body className="min-h-dvh font-sans">{children}</body>
+      </html>
+    );
+  }
+
   return (
-    <html lang="en-GB" suppressHydrationWarning className={`dark ${barlow.variable} ${barlowCondensed.variable} ${jetbrains.variable}`}>
+    <html lang="en-GB" suppressHydrationWarning className={`dark ${fonts}`}>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="min-h-dvh pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] font-sans">
         <PwaProvider />

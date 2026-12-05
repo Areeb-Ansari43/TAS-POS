@@ -40,21 +40,9 @@
   <h1>You're offline</h1>
   <p>The POS can't reach the internet right now. Check the garage Wi-Fi.</p>
   <p>Anything already saved is safe. This page will reload by itself as soon as the connection is back.</p>
-  <button type="button" onclick="location.reload()">Try again</button>
+  <button type="button" id="retry">Try again</button>
   <p class="status" id="status" role="status" aria-live="polite">Checking connection…</p>
 </main>
-<script>
-  (function () {
-    var status = document.getElementById("status");
-    function check() {
-      fetch("/manifest.webmanifest?ping=" + Date.now(), { cache: "no-store" })
-        .then(function (r) { if (r.ok) location.reload(); else throw 0; })
-        .catch(function () { status.textContent = "Still offline · retrying every 5 seconds"; });
-    }
-    window.addEventListener("online", function () { location.reload(); });
-    setInterval(check, 5000);
-    setTimeout(check, 1500);
-  })();
-</script>
+<script src="/offline.js"></script>
 </body>
 </html>

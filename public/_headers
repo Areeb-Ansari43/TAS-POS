@@ -1,7 +1,24 @@
-# Cloudflare static asset headers. The service worker must always be re-checked
-# so updates reach installed apps straight away.
+# Cloudflare static asset headers (files in /public and Next's build output).
+# Pages and API responses get theirs from src/proxy.ts (src/lib/security-headers.ts).
+/*
+  Strict-Transport-Security: max-age=63072000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), hid=(), midi=(), magnetometer=(), gyroscope=(), accelerometer=(), display-capture=(), browsing-topics=()
+  X-Permitted-Cross-Domain-Policies: none
+  X-Robots-Tag: noindex, nofollow, noarchive
+
+# The service worker must always be re-checked so updates reach installed apps straight away.
 /sw.js
   Cache-Control: no-cache
   Service-Worker-Allowed: /
+
+# The offline screen shows when the connection drops. Its script is a file, so no inline code runs.
 /offline.html
+  Cache-Control: no-cache
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Cross-Origin-Opener-Policy: same-origin
+
+/offline.js
   Cache-Control: no-cache

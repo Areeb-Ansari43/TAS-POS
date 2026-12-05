@@ -1,5 +1,5 @@
 import "server-only";
-import { env } from "@/lib/env";
+import { publicAssetOrigin } from "@/lib/hosts";
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -12,7 +12,7 @@ export function loginCodeEmail(opts: {
   ip: string | null;
   businessName: string;
 }) {
-  const logo = `${env.siteUrl}/brand/logo.png`;
+  const logo = `${publicAssetOrigin()}/brand/logo.png`;
   const digits = opts.code.split("");
   const when = new Date().toLocaleString("en-GB", { timeZone: "Europe/London", dateStyle: "medium", timeStyle: "short" });
   const subject = `${opts.code} is your ${opts.businessName} sign-in code`;

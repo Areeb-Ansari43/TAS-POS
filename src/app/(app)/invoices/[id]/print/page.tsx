@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { publicInvoiceUrl } from "@/lib/hosts";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,7 +12,6 @@ import { formatPence } from "@/lib/money";
 import { formatReg } from "@/lib/reg";
 import { formatDate, formatMileage, PAYMENT_METHOD_LABELS } from "@/lib/records";
 import { QrCode } from "@/components/records/qr-code";
-import { env } from "@/lib/env";
 
 export const metadata: Metadata = { title: "Invoice" };
 
@@ -35,7 +35,7 @@ async function InvoicePrint({ params }: { params: Promise<{ id: string }> }) {
   const footer = (snap.footer as string | null | undefined) ?? live.invoice_footer;
   const received = successfulPayments(payments);
   const owing = inv.balance_due_pence > 0 && inv.status !== "void" && inv.status !== "draft";
-  const publicUrl = `${env.siteUrl}/i/${inv.public_token}`;
+  const publicUrl = publicInvoiceUrl(inv.public_token);
 
   const name = settings.trading_name ?? settings.business_name;
   const refunds = loaded.refunds.filter((r) => r.status === "successful");

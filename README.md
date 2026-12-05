@@ -17,6 +17,8 @@ Point of sale, job cards and invoicing for The Auto Surgeon. Next.js (App Router
 - **Phase 6 – Polish**: loading and error screens, offline bar, keyboard shortcuts, tablet layout, demo data, animations.
 - **Parts stock**: parts on the shelf with cost, price, shelf location and a low-stock level. Add them to invoices with **From stock** (or type the part number); they come off stock when the invoice is issued and go back if it's voided. Goods in, counts and corrections are all kept in each part's history. The dashboard warns when something runs low.
 - **Light mode**: account menu → Light mode. Saved on each device.
+- **Customer invoices on their own address**: QR codes and links point to `invoice.theautosurgeon.co.uk/<link>`, a phone-friendly page with the totals, how to pay, the terms and a Download PDF button. That address serves invoice pages and nothing else: anything else goes to the main website, and staff sign-in cookies never reach it. Old `pos…/i/…` links forward there.
+- **Security headers**: every response carries HSTS, a strict nonce-based Content Security Policy, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy and cross-origin isolation headers (`src/lib/security-headers.ts`, `public/_headers`). The POS is hidden from search engines.
 - **Dashboard**: today's takings, the workshop, a live feed of recent activity, and the setup checklist.
 
 ## How sign-in security works
@@ -91,6 +93,7 @@ The app runs on Cloudflare Workers through the OpenNext adapter (`wrangler.jsonc
 - **Deploy command:** `npx opennextjs-cloudflare deploy`
 - **Build variables** (inlined into the app at build time): `NEXT_PUBLIC_SUPABASE_ANON_KEY`. `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_SUPABASE_URL` come from the committed `.env.production`.
 - **Runtime secrets** (Worker → Settings → Variables and Secrets): `SUPABASE_SERVICE_ROLE_KEY`, `AUTH_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `SUMUP_API_KEY`, `SUMUP_AFFILIATE_KEY`, `SUMUP_AFFILIATE_APP_ID`, and optionally `DVLA_API_KEY`, `MOT_CLIENT_ID`, `MOT_CLIENT_SECRET`, `MOT_API_KEY`, `MOT_TOKEN_URL`.
+- **Invoice address**: attach `invoice.theautosurgeon.co.uk` to the same Worker as a second custom domain. `NEXT_PUBLIC_INVOICE_URL` and `NEXT_PUBLIC_MAIN_SITE_URL` are in `.env.production`.
 - The custom domain `pos.theautosurgeon.co.uk` is attached in the dashboard (Worker → Settings → Domains & Routes → Add → Custom domain); the `*.workers.dev` address is switched off in `wrangler.jsonc`.
 
 `npm run preview` builds and runs the Worker locally in Cloudflare's runtime (runtime values come from `.dev.vars`).

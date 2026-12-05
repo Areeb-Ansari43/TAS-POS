@@ -6,9 +6,9 @@
  * The only thing it stores is the branded offline screen (and its images),
  * which it shows when a page can't load because the connection is down.
  */
-const CACHE = "tas-offline-v1";
+const CACHE = "tas-offline-v2";
 const OFFLINE_URL = "/offline.html";
-const PRECACHE = [OFFLINE_URL, "/brand/logo.png", "/icons/icon-192.png"];
+const PRECACHE = [OFFLINE_URL, "/offline.js", "/brand/logo.png", "/icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

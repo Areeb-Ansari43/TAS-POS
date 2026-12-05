@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { publicInvoiceUrl } from "@/lib/hosts";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -83,7 +84,7 @@ async function InvoiceDetail({ params }: { params: Promise<{ id: string }> }) {
     stock = (parts ?? []) as StockPart[];
   }
 
-  const publicUrl = `${env.siteUrl}/i/${inv.public_token}`;
+  const publicUrl = publicInvoiceUrl(inv.public_token);
 
   return (
     <div className="animate-rise">
