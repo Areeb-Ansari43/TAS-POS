@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Plate } from "@/components/brand/plate";
 import { VehicleStatusChips } from "@/components/records/vehicle-status";
 import { DetailList } from "@/components/records/detail-list";
-import { JobList, type JobListItem } from "@/components/records/job-list";
+import { JOB_LIST_SELECT, JobList, type JobListItem } from "@/components/records/job-list";
 import { EmptyState } from "@/components/records/empty-state";
 import { requireStaff } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -38,7 +38,7 @@ async function VehicleDetail({ params }: { params: Promise<{ id: string }> }) {
     supabase.from("vehicles").select("*, customer:customers(id, name, phone, email, postcode)").eq("id", id).maybeSingle(),
     supabase
       .from("jobs")
-      .select("id, job_number, status, fault_description, date_in, promised_at, customer:customers(name)")
+      .select(JOB_LIST_SELECT)
       .eq("vehicle_id", id)
       .order("date_in", { ascending: false })
       .limit(50),

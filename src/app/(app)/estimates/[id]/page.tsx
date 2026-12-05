@@ -15,7 +15,8 @@ import { getSettings } from "@/lib/settings";
 import { loadEstimate } from "@/lib/estimates";
 import { formatPence } from "@/lib/money";
 import { formatDate, formatDateTime } from "@/lib/records";
-import { EstimateEditor, type CatalogItem } from "./estimate-editor";
+import { DocumentEditor, type CatalogItem } from "@/components/records/document-editor";
+import { issueEstimateAction, saveEstimateAction } from "../actions";
 import { ApprovalPanel } from "./approval";
 
 export const metadata: Metadata = { title: "Estimate" };
@@ -94,7 +95,10 @@ async function EstimateDetail({ params }: { params: Promise<{ id: string }> }) {
       />
 
       {draft ? (
-        <EstimateEditor
+        <DocumentEditor
+          kind="estimate"
+          saveAction={saveEstimateAction}
+          issueAction={issueEstimateAction}
           estimateId={e.id}
           initialLines={lines}
           initialNotes={e.notes ?? ""}
@@ -137,7 +141,7 @@ async function EstimateDetail({ params }: { params: Promise<{ id: string }> }) {
                 </div>
               ) : null}
             </div>
-            <p className="px-2 text-xs text-muted-foreground">Emailing estimates as PDFs arrives with invoices in Phase 3. For now, print or hand over the iPad.</p>
+            <p className="px-2 text-xs text-muted-foreground">Once approved, these lines are copied onto the invoice when you press Complete job on the job card.</p>
           </aside>
         </div>
       )}

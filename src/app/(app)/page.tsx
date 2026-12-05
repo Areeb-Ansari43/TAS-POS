@@ -5,7 +5,7 @@ import {
   CheckCircle2Icon,
   CircleDashedIcon,
   ClipboardPlusIcon,
-  KanbanSquareIcon,
+  WrenchIcon,
   FilePlus2Icon,
   ShieldAlertIcon,
   SearchIcon,
@@ -17,8 +17,10 @@ import { requireStaff } from "@/lib/auth/session";
 import { getSettings } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
-import { BOARD_COLUMNS, JOB_STATUS_LABELS, type JobStatus } from "@/lib/jobs";
-import { JOB_STATUS_STYLE } from "@/components/records/job-status";
+import { jobCategory, type JobStatus } from "@/lib/jobs";
+import { CATEGORY_STYLE } from "@/components/records/job-status";
+import { CountUp } from "@/components/motion/count-up";
+import { londonDate } from "@/lib/records";
 
 export default function DashboardPage({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
   return (
@@ -33,9 +35,9 @@ export default function DashboardPage({ searchParams }: { searchParams: Promise<
         </h2>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <QuickAction href="/jobs/new" icon={ClipboardPlusIcon} label="New job card" hint="Reg first" primary />
-          <QuickAction href="/jobs" icon={KanbanSquareIcon} label="Workshop board" hint="Live" />
+          <QuickAction href="/jobs?show=in_progress" icon={WrenchIcon} label="In the workshop" hint="Live" />
           <QuickAction href="/vehicles" icon={SearchIcon} label="Find a vehicle" hint="Press /" />
-          <QuickAction href="/invoices" icon={FilePlus2Icon} label="New invoice" hint="Phase 3" />
+          <QuickAction href="/invoices" icon={FilePlus2Icon} label="Invoices" hint="Print · QR" />
         </div>
       </section>
 
@@ -219,29 +221,46 @@ async function SetupChecklist() {
 async function WorkshopToday() {
   await requireStaff();
   const supabase = await createClient();
-  const { data } = await supabase.from("jobs").select("status").in("status", BOARD_COLUMNS);
-  const counts = new Map<JobStatus, number>();
-  for (const j of data ?? []) counts.set(j.status as JobStatus, (counts.get(j.status as JobStatus) ?? 0) + 1);
+  const today = londonDate();
+  const [{ data: jobs }, { data: unpaid }] = await Promise.all([
+    supabase.from("jobs").select("status, keep_until, collected_at").in("status", ["quote", "in_progress", "approved", "waiting_parts", "ready", "collected"]),
+    supabase.from("invoices").select("balance_due_pence").eq("kind", "invoice").in("status", ["issued", "part_paid"]),
+  ]);
+  const rows = jobs ?? [];
+  const inProgress = rows.filter((j) => jobCategory(j.status as JobStatus) === "in_progress");
+  const tiles = [
+    { label: "In progress", n: inProgress.length, href: "/jobs?show=in_progress", dot: CATEGORY_STYLE.in_progress.dot },
+    { label: "Keeping overnight", n: inProgress.filter((j) => j.keep_until).length, href: "/jobs?show=in_progress", dot: "bg-violet-400" },
+    { label: "Quotes", n: rows.filter((j) => j.status === "quote").length, href: "/jobs?show=quote", dot: CATEGORY_STYLE.quote.dot },
+    { label: "Done today", n: rows.filter((j) => j.status === "collected" && j.collected_at && londonDate(j.collected_at) === today).length, href: "/jobs?show=completed", dot: CATEGORY_STYLE.completed.dot },
+  ];
+  const owed = (unpaid ?? []).reduce((a, i) => a + i.balance_due_pence, 0);
   return (
     <section className="rounded-2xl border bg-card p-6 hairline-top animate-rise [animation-delay:90ms] sm:p-8">
       <div className="mb-5 flex items-center justify-between">
         <h2 className="text-lg font-semibold">In the workshop</h2>
         <Link href="/jobs" className="text-sm font-semibold text-primary hover:underline">
-          Open board
+          All job cards
         </Link>
       </div>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        {BOARD_COLUMNS.map((s) => (
-          <li key={s}>
-            <Link href={`/jobs?view=list&status=${s}`} className="grid gap-1 rounded-xl border bg-black/20 p-3.5 transition-colors hover:border-white/15 hover:bg-accent">
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {tiles.map((t, i) => (
+          <li key={t.label} className="animate-rise" style={{ animationDelay: `${120 + i * 50}ms` }}>
+            <Link href={t.href} className="grid gap-1 rounded-xl border bg-black/20 p-3.5 transition-[transform,background-color,border-color] duration-200 hover:-translate-y-0.5 hover:border-white/15 hover:bg-accent">
               <span className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-                <span className={cn("size-2 rounded-full", JOB_STATUS_STYLE[s].dot)} /> {JOB_STATUS_LABELS[s]}
+                <span className={cn("size-2 rounded-full", t.dot)} /> {t.label}
               </span>
-              <span className="font-display text-3xl font-extrabold tabular">{counts.get(s) ?? 0}</span>
+              <CountUp value={t.n} className="font-display text-4xl font-extrabold" />
             </Link>
           </li>
         ))}
       </ul>
+      <Link href="/invoices?show=unpaid" className="mt-3 flex items-center justify-between rounded-xl border bg-black/20 p-3.5 transition-colors hover:border-white/15 hover:bg-accent">
+        <span className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+          <span className="size-2 rounded-full bg-warning" /> Waiting for payment · {(unpaid ?? []).length} {(unpaid ?? []).length === 1 ? "invoice" : "invoices"}
+        </span>
+        <CountUp value={owed} money className="font-display text-2xl font-extrabold text-warning" />
+      </Link>
     </section>
   );
 }
@@ -250,7 +269,7 @@ function Roadmap() {
   const phases = [
     { n: 1, name: "Foundation", detail: "Secure sign-in, settings, staff", done: true },
     { n: 2, name: "Customers & job cards", detail: "Reg search, vehicle history, estimates", done: true },
-    { n: 3, name: "Invoices", detail: "Builder, PDF, print, email" },
+    { n: 3, name: "Invoices", detail: "From job cards, PDF, print, QR download", done: true },
     { n: 4, name: "Payments", detail: "SumUp Solo, cash, transfer, refunds" },
     { n: 5, name: "Tracking & reports", detail: "Dashboard, Z-report, reconciliation" },
     { n: 6, name: "Polish", detail: "Offline banner, shortcuts, seed data" },

@@ -14,7 +14,7 @@ import { bpToPercent, formatPence, parsePounds, penceToInput } from "@/lib/money
 import { defaultVatRate, documentTotals, LINE_TYPE_LABELS, lineNetPence, type LineType } from "@/lib/vat";
 import type { DocumentLine } from "@/lib/records";
 import { cn } from "@/lib/utils";
-import { issueEstimateAction, saveEstimateAction, type LinePayload } from "../actions";
+import type { LinePayload } from "@/lib/document-lines";
 
 export type CatalogItem = {
   id: string;
@@ -53,7 +53,30 @@ function parseRow(r: Row): { ok: true; line: LinePayload } | { ok: false } {
 
 const MOT_FEE_PENCE = 5485; // current maximum fee for a class 4 MOT
 
-export function EstimateEditor({
+type SaveResult = { ok?: boolean; error?: string; data?: { rowErrors?: Record<string, string> } } | null;
+export type DocumentAction = (id: string, lines: LinePayload[], notes: string) => Promise<SaveResult>;
+
+const COPY = {
+  estimate: {
+    issue: "Issue estimate",
+    issued: "Estimate issued. Ready for the customer to sign.",
+    confirm: (t: string) => `Issue this estimate for ${t}?`,
+    confirmText: "It gets an estimate number and can't be edited afterwards. If prices change, start another estimate.",
+    help: "Issuing gives it a number and locks the prices. The customer then signs to approve.",
+  },
+  invoice: {
+    issue: "Issue invoice & take payment",
+    issued: "Invoice issued. Take the payment.",
+    confirm: (t: string) => `Issue this invoice for ${t}?`,
+    confirmText: "It gets an invoice number, the job is marked completed, and the prices are locked. Mistakes are fixed by voiding it.",
+    help: "Check every line, then issue it. You take the payment on the next screen.",
+  },
+} as const;
+
+export function DocumentEditor({
+  kind,
+  saveAction,
+  issueAction,
   estimateId,
   initialLines,
   initialNotes,
@@ -62,6 +85,9 @@ export function EstimateEditor({
   vatRegistered,
   vatRateBp,
 }: {
+  kind: "estimate" | "invoice";
+  saveAction: DocumentAction;
+  issueAction: DocumentAction;
   estimateId: string;
   initialLines: DocumentLine[];
   initialNotes: string;
@@ -77,6 +103,7 @@ export function EstimateEditor({
   const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
   const [confirmIssue, setConfirmIssue] = useState(false);
   const [pending, start] = useTransition();
+  const text = COPY[kind];
 
   useEffect(() => {
     if (!dirty) return;
@@ -145,7 +172,7 @@ export function EstimateEditor({
       return;
     }
     start(async () => {
-      const r = issue ? await issueEstimateAction(estimateId, lines, notes) : await saveEstimateAction(estimateId, lines, notes);
+      const r = issue ? await issueAction(estimateId, lines, notes) : await saveAction(estimateId, lines, notes);
       if (r?.data?.rowErrors) setRowErrors(r.data.rowErrors);
       if (r?.error) {
         toast.error(r.error);
@@ -153,7 +180,7 @@ export function EstimateEditor({
       }
       setDirty(false);
       setConfirmIssue(false);
-      toast.success(issue ? "Estimate issued. Ready for the customer to sign." : "Draft saved");
+      toast.success(issue ? text.issued : "Draft saved");
       router.refresh();
     });
   };
@@ -206,7 +233,7 @@ export function EstimateEditor({
               const net = p.ok ? lineNetPence(Number(p.line.quantity), p.line.unit_price_pence) : null;
               const err = rowErrors[i];
               return (
-                <li key={r.key} className={cn("grid gap-3 rounded-xl border bg-black/20 p-3 sm:p-4", err && "border-destructive/50")}>
+                <li key={r.key} className={cn("animate-rise grid gap-3 rounded-xl border bg-black/20 p-3 sm:p-4", err && "animate-shake border-destructive/50")}>
                   <div className="grid grid-cols-[8.5rem_1fr_auto] gap-2">
                     <NativeSelect
                       aria-label="Type"
@@ -312,34 +339,34 @@ export function EstimateEditor({
               ))}
             <div className="mt-2 flex items-baseline justify-between border-t pt-3">
               <dt className="font-semibold">Total</dt>
-              <dd className="font-display text-4xl font-extrabold tabular-nums text-primary">{formatPence(totals.total)}</dd>
+              <dd key={totals.total} className="animate-pop font-display text-4xl font-extrabold tabular-nums text-primary">{formatPence(totals.total)}</dd>
             </div>
           </dl>
           {invalidCount > 0 && <p className="mt-3 text-sm text-warning">{invalidCount === 1 ? "1 line isn't" : `${invalidCount} lines aren't`} counted until its quantity and price are filled in.</p>}
           <div className="mt-6 grid gap-2">
-            <Button size="xl" onClick={() => setConfirmIssue(true)} disabled={pending || !rows.length}>
-              <SendIcon /> Issue estimate
+            <Button size="xl" onClick={() => setConfirmIssue(true)} disabled={pending || !rows.length} className="btn-shine h-auto min-h-14 whitespace-normal">
+              <SendIcon /> {text.issue}
             </Button>
             <Button size="lg" variant="outline" onClick={() => save(false)} disabled={pending}>
               {pending ? <LoaderCircleIcon className="animate-spin" /> : <SaveIcon />} {dirty ? "Save draft" : "Saved"}
             </Button>
           </div>
-          <p className="mt-3 text-xs text-muted-foreground">Issuing gives it a number and locks the prices. The customer then signs to approve.</p>
+          <p className="mt-3 text-xs text-muted-foreground">{text.help}</p>
         </div>
       </aside>
 
       <Dialog open={confirmIssue} onOpenChange={setConfirmIssue}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Issue this estimate for {formatPence(totals.total)}?</DialogTitle>
-            <DialogDescription>It gets an estimate number and can&apos;t be edited afterwards. If prices change, start another estimate.</DialogDescription>
+            <DialogTitle>{text.confirm(formatPence(totals.total))}</DialogTitle>
+            <DialogDescription>{text.confirmText}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="ghost" size="lg" onClick={() => setConfirmIssue(false)}>
               Keep editing
             </Button>
             <Button size="lg" disabled={pending} onClick={() => save(true)}>
-              {pending ? <LoaderCircleIcon className="animate-spin" /> : <SendIcon />} Issue estimate
+              {pending ? <LoaderCircleIcon className="animate-spin" /> : <SendIcon />} {kind === "invoice" ? "Issue invoice" : "Issue estimate"}
             </Button>
           </DialogFooter>
         </DialogContent>

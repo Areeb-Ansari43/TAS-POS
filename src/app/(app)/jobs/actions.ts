@@ -7,12 +7,19 @@ import { getStaff } from "@/lib/auth/session";
 import { audit } from "@/lib/audit";
 import { validateReg } from "@/lib/reg";
 import { isJobStatus } from "@/lib/jobs";
-import { londonLocalToIso } from "@/lib/records";
 import { blank, checkEmail, checkInt, checkPhone, checkPostcode, friendlyDbError, type ActionResult } from "@/lib/validate";
 import type { VehicleLookup } from "@/lib/vehicle-lookup-types";
 
 const SIGN_IN = "Your session has ended. Sign in again.";
 const UUID = /^[0-9a-f-]{36}$/i;
+
+/** "Keeping the car" ticked -> a YYYY-MM-DD date is required. */
+function readKeepUntil(fd: FormData): { value: string | null; error?: string } {
+  if (fd.get("keeping") !== "on") return { value: null };
+  const d = blank(fd.get("keep_until"));
+  if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(Date.parse(d))) return { value: null, error: "Pick the day you expect it to be done." };
+  return { value: d };
+}
 
 /** New job card: finds or creates the customer and vehicle, then the job, in one database call. */
 export async function createJobAction(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
@@ -41,9 +48,9 @@ export async function createJobAction(_prev: ActionResult, fd: FormData): Promis
   if (year.error) errors.year = year.error;
   const mileage = checkInt(blank(fd.get("mileage_in")), "mileage", 0, 2_000_000);
   if (mileage.error) errors.mileage_in = mileage.error;
-  const promisedRaw = blank(fd.get("promised_at"));
-  const promised = londonLocalToIso(promisedRaw);
-  if (promisedRaw && !promised) errors.promised_at = "Pick a date and time.";
+  const keep = readKeepUntil(fd);
+  if (keep.error) errors.keep_until = keep.error;
+  const status = fd.get("start") === "quote" ? "quote" : "in_progress";
 
   if (Object.keys(errors).length) return { fieldErrors: errors, error: "Check the highlighted fields." };
 
@@ -72,7 +79,8 @@ export async function createJobAction(_prev: ActionResult, fd: FormData): Promis
     year: year.value,
     fault_description: blank(fd.get("fault_description")),
     mileage_in: mileage.value,
-    promised_at: promised,
+    keep_until: keep.value,
+    status,
     internal_notes: blank(fd.get("internal_notes")),
     ...(looked
       ? {
@@ -126,9 +134,8 @@ export async function updateJobAction(_prev: ActionResult, fd: FormData): Promis
   const errors: Record<string, string> = {};
   const mileage = checkInt(blank(fd.get("mileage_in")), "mileage", 0, 2_000_000);
   if (mileage.error) errors.mileage_in = mileage.error;
-  const promisedRaw = blank(fd.get("promised_at"));
-  const promised = londonLocalToIso(promisedRaw);
-  if (promisedRaw && !promised) errors.promised_at = "Pick a date and time.";
+  const keep = readKeepUntil(fd);
+  if (keep.error) errors.keep_until = keep.error;
   if (Object.keys(errors).length) return { fieldErrors: errors, error: "Check the highlighted fields." };
 
   const supabase = await createClient();
@@ -138,7 +145,7 @@ export async function updateJobAction(_prev: ActionResult, fd: FormData): Promis
       fault_description: blank(fd.get("fault_description")),
       work_carried_out: blank(fd.get("work_carried_out")),
       mileage_in: mileage.value,
-      promised_at: promised,
+      keep_until: keep.value,
       internal_notes: blank(fd.get("internal_notes")),
     })
     .eq("id", id);
@@ -205,3 +212,16 @@ export async function createEstimateAction(jobId: string): Promise<ActionResult>
   redirect(`/estimates/${data.id}`);
 }
 
+
+/** "Complete job": opens the job's invoice, pre-filled from its estimate. */
+export async function completeJobAction(jobId: string): Promise<ActionResult> {
+  const staff = await getStaff();
+  if (!staff) return { error: SIGN_IN };
+  if (!UUID.test(jobId)) return { error: "Job not found." };
+  const supabase = await createClient();
+  const { data: id, error } = await supabase.rpc("create_invoice_from_job", { p_job_id: jobId });
+  if (error || !id) return { error: friendlyDbError(error) };
+  await audit("invoice.create", "invoice", id as string, staff.id, { job: jobId });
+  revalidatePath(`/jobs/${jobId}`);
+  redirect(`/invoices/${id}`);
+}

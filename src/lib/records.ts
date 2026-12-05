@@ -50,6 +50,7 @@ export type Job = {
   date_in: string;
   date_ready: string | null;
   promised_at: string | null;
+  keep_until: string | null;
   internal_notes: string | null;
   collected_at: string | null;
   cancelled_reason: string | null;
@@ -59,7 +60,7 @@ export type Job = {
 
 export type JobEvent = {
   id: number;
-  kind: "created" | "status" | "note" | "estimate_issued" | "estimate_approved" | "estimate_declined";
+  kind: "created" | "status" | "note" | "estimate_issued" | "estimate_approved" | "estimate_declined" | "invoice_issued" | "payment" | "invoice_void";
   from_status: JobStatus | null;
   to_status: JobStatus | null;
   note: string | null;
@@ -181,3 +182,52 @@ export function isoToLondonLocal(iso: string | null): string {
 export function isPast(iso: string) {
   return new Date(iso).getTime() < Date.now();
 }
+
+/** London calendar date (YYYY-MM-DD) for an instant. */
+export function londonDate(at: Date | string = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(typeof at === "string" ? new Date(at) : at);
+}
+
+/** "Today", "Yesterday", or "Thu 4 Dec" (with the year if it isn't this year). */
+export function friendlyDay(iso: string | null | undefined) {
+  if (!iso) return "—";
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : londonDate(iso);
+  const diff = daysUntil(day);
+  if (diff === 0) return "Today";
+  if (diff === -1) return "Yesterday";
+  if (diff === 1) return "Tomorrow";
+  const sameYear = day.slice(0, 4) === londonDate().slice(0, 4);
+  return formatDate(day, sameYear ? { weekday: "short", day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" });
+}
+
+export type InvoiceStatus = "draft" | "issued" | "part_paid" | "paid" | "void" | "refunded";
+
+export type Invoice = Omit<Estimate, "kind" | "status"> & {
+  kind: "invoice";
+  status: InvoiceStatus;
+  amount_paid_pence: number;
+  balance_due_pence: number;
+  paid_at: string | null;
+  void_reason: string | null;
+  voided_at: string | null;
+  public_token: string;
+};
+
+export type Payment = {
+  id: string;
+  amount_pence: number;
+  method: "card_sumup" | "card_manual" | "cash" | "bank_transfer";
+  status: "pending" | "successful" | "failed" | "cancelled" | "refunded" | "part_refunded";
+  paid_at: string | null;
+  cash_tendered_pence: number | null;
+  card_type: string | null;
+  last_4: string | null;
+  created_at: string;
+};
+
+export const PAYMENT_METHOD_LABELS: Record<Payment["method"], string> = {
+  card_sumup: "Card (SumUp)",
+  card_manual: "Card",
+  cash: "Cash",
+  bank_transfer: "Bank transfer",
+};

@@ -1,32 +1,30 @@
 "use client";
 
 import { useActionState, useEffect, useState, useTransition } from "react";
-import { ArrowRightIcon, ChevronDownIcon, FilePlus2Icon, LoaderCircleIcon, MessageSquarePlusIcon, SaveIcon, XCircleIcon } from "lucide-react";
+import Link from "next/link";
+import { ArrowRightIcon, CheckCheckIcon, ChevronDownIcon, FilePlus2Icon, LoaderCircleIcon, MessageSquarePlusIcon, ReceiptIcon, RotateCcwIcon, SaveIcon, WrenchIcon, XCircleIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Field, fieldProps } from "@/components/form/field";
 import { keepValuesOnSubmit } from "@/components/form/submit";
-import { JOB_STATUS_STYLE } from "@/components/records/job-status";
-import { JOB_STATUS_LABELS, nextStatuses, PRIMARY_NEXT, type JobStatus } from "@/lib/jobs";
-import { isoToLondonLocal, type Job } from "@/lib/records";
+import { KeepCarField } from "@/components/records/keep-car-field";
+import { JOB_STATUS_LABELS, jobCategory, type JobStatus } from "@/lib/jobs";
+import type { Job } from "@/lib/records";
 import type { ActionResult } from "@/lib/validate";
-import { cn } from "@/lib/utils";
-import { addJobNoteAction, createEstimateAction, moveJobAction, updateJobAction } from "../actions";
-import { useLiveJobs } from "../board";
+import { addJobNoteAction, completeJobAction, createEstimateAction, moveJobAction, updateJobAction } from "../actions";
+import { useLiveJobs } from "../live-refresh";
 
-export function JobStatusControls({ job }: { job: Pick<Job, "id" | "status" | "job_number"> }) {
+export function JobStatusControls({ job, invoiceId }: { job: Pick<Job, "id" | "status" | "job_number">; invoiceId: string | null }) {
   useLiveJobs();
   const [pending, start] = useTransition();
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState<string | null>(null);
-  const primary = PRIMARY_NEXT[job.status];
-  const others = nextStatuses(job.status).filter((s) => s !== primary?.to && s !== "cancelled");
-  const canCancel = nextStatuses(job.status).includes("cancelled");
+  const cat = jobCategory(job.status);
 
   const go = (to: JobStatus, why?: string) =>
     start(async () => {
@@ -34,36 +32,62 @@ export function JobStatusControls({ job }: { job: Pick<Job, "id" | "status" | "j
       if (r?.fieldErrors?.reason) setReasonError(r.fieldErrors.reason);
       else if (r?.error) toast.error(r.error);
       else {
-        toast.success(`Moved to ${JOB_STATUS_LABELS[to]}`);
+        toast.success(to === "cancelled" ? "Job cancelled" : `Moved to ${JOB_STATUS_LABELS[to]}`);
         setCancelOpen(false);
       }
     });
+  const complete = () =>
+    start(async () => {
+      const r = await completeJobAction(job.id);
+      if (r?.error) toast.error(r.error);
+    });
 
+  const spin = pending ? <LoaderCircleIcon className="animate-spin" /> : null;
   return (
     <div className="flex flex-wrap gap-2">
-      {primary && (
-        <Button size="xl" onClick={() => go(primary.to)} disabled={pending}>
-          {pending ? <LoaderCircleIcon className="animate-spin" /> : null}
-          {primary.label} <ArrowRightIcon />
+      {cat === "quote" && (
+        <Button size="xl" onClick={() => go("in_progress")} disabled={pending} className="btn-shine">
+          {spin ?? <WrenchIcon />} Start work
         </Button>
       )}
-      {(others.length > 0 || canCancel) && (
+      {cat === "in_progress" && (
+        <Button size="xl" onClick={complete} disabled={pending} className="btn-shine">
+          {spin ?? <CheckCheckIcon />} {invoiceId ? "Finish invoice" : "Complete job"} <ArrowRightIcon />
+        </Button>
+      )}
+      {cat === "completed" && invoiceId && (
+        <Button asChild size="xl">
+          <Link href={`/invoices/${invoiceId}`}>
+            <ReceiptIcon /> View invoice
+          </Link>
+        </Button>
+      )}
+      {cat === "cancelled" && (
+        <Button size="xl" variant="outline" onClick={() => go("quote")} disabled={pending}>
+          {spin ?? <RotateCcwIcon />} Reopen as a quote
+        </Button>
+      )}
+      {(cat === "quote" || cat === "in_progress") && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button size="xl" variant="outline" disabled={pending}>
-              {job.status === "cancelled" ? "Reopen" : "More"} <ChevronDownIcon />
+              More <ChevronDownIcon />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="min-w-56">
-            {others.length > 0 && <DropdownMenuLabel>Move to…</DropdownMenuLabel>}
-            {others.map((s) => (
-              <DropdownMenuItem key={s} onSelect={() => go(s)} className="min-h-11">
-                <span className={cn("size-2 rounded-full", JOB_STATUS_STYLE[s].dot)} /> {s === "quote" && job.status === "cancelled" ? "Reopen as a quote" : JOB_STATUS_LABELS[s]}
+            {cat === "quote" && (
+              <DropdownMenuItem onSelect={complete} className="min-h-11">
+                <CheckCheckIcon /> Complete job now
               </DropdownMenuItem>
-            ))}
-            {canCancel && (
+            )}
+            {cat === "in_progress" && !invoiceId && (
+              <DropdownMenuItem onSelect={() => go("quote")} className="min-h-11">
+                <RotateCcwIcon /> Back to quote
+              </DropdownMenuItem>
+            )}
+            {!invoiceId && (
               <>
-                {others.length > 0 && <DropdownMenuSeparator />}
+                <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={() => setCancelOpen(true)} className="min-h-11 text-destructive focus:text-destructive">
                   <XCircleIcon /> Cancel job…
                 </DropdownMenuItem>
@@ -95,7 +119,7 @@ export function JobStatusControls({ job }: { job: Pick<Job, "id" | "status" | "j
               Keep job
             </Button>
             <Button variant="destructive" size="lg" disabled={pending} onClick={() => go("cancelled", reason)}>
-              {pending && <LoaderCircleIcon className="animate-spin" />} Cancel job
+              {spin} Cancel job
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -125,9 +149,9 @@ export function JobDetailsForm({ job, locked }: { job: Job; locked: boolean }) {
         <Field id="mileage_in" label="Mileage in" error={fe.mileage_in}>
           <Input {...fieldProps("mileage_in", fe.mileage_in)} defaultValue={job.mileage_in ?? ""} inputMode="numeric" autoComplete="off" />
         </Field>
-        <Field id="promised_at" label="Promised for" error={fe.promised_at}>
-          <Input {...fieldProps("promised_at", fe.promised_at)} defaultValue={isoToLondonLocal(job.promised_at)} type="datetime-local" />
-        </Field>
+        <div className="sm:col-span-2">
+          <KeepCarField defaultDate={job.keep_until} error={fe.keep_until} disabled={locked} />
+        </div>
         <Field id="internal_notes" label="Internal notes" hint="Only staff see these." className="sm:col-span-2">
           <Textarea {...fieldProps("internal_notes", undefined, true)} defaultValue={job.internal_notes ?? ""} rows={2} />
         </Field>

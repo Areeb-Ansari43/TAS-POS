@@ -88,8 +88,8 @@ async function JobSheet({ params }: { params: Promise<{ id: string }> }) {
           <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1">
             <dt className="text-neutral-500">Booked in</dt>
             <dd>{formatDateTime(job.date_in)}</dd>
-            <dt className="text-neutral-500">Promised</dt>
-            <dd>{job.promised_at ? formatDateTime(job.promised_at) : "—"}</dd>
+            <dt className="text-neutral-500">Keeping until</dt>
+            <dd>{job.keep_until ? formatDate(job.keep_until) : "Same day"}</dd>
           </dl>
         </Box>
         <Box label="Customer's problem" className="col-span-2">

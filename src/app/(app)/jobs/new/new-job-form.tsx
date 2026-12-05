@@ -13,10 +13,12 @@ import { Field, fieldProps, Section } from "@/components/form/field";
 import { keepValuesOnSubmit } from "@/components/form/submit";
 import { CustomerPicker, type PickedCustomer } from "@/components/records/customer-picker";
 import { VehicleStatusChips } from "@/components/records/vehicle-status";
+import { KeepCarField } from "@/components/records/keep-car-field";
 import { formatReg, normaliseReg } from "@/lib/reg";
 import { vehicleTitle } from "@/lib/records";
 import type { ActionResult } from "@/lib/validate";
 import type { VehicleLookup } from "@/lib/vehicle-lookup-types";
+import { cn } from "@/lib/utils";
 import { findVehicleByRegAction, lookupVehicleAction } from "../../vehicles/actions";
 import { createJobAction } from "../actions";
 
@@ -53,6 +55,8 @@ export function NewJobForm({ initialReg, initialCustomer }: { initialReg: string
       setCheckedReg(r);
       setLookup(null);
       setLookupNote(null);
+      // Details from a different, known vehicle no longer apply; anything typed for this reg stays.
+      if (known) setDetails(EMPTY);
       const existing = await findVehicleByRegAction(r);
       if (existing) {
         setKnown(existing);
@@ -68,12 +72,17 @@ export function NewJobForm({ initialReg, initialCustomer }: { initialReg: string
       const res = await lookupVehicleAction(r);
       if ("error" in res) {
         setLookupNote(res.error);
-        setDetails(EMPTY);
         return;
       }
       setLookup(res);
       setLookupNote(res.message);
-      setDetails({ make: res.make ?? "", model: res.model ?? "", colour: res.colour ?? "", year: res.year ? String(res.year) : "" });
+      // The lookup can answer after staff have started typing: fill only the empty boxes.
+      setDetails((d) => ({
+        make: d.make || (res.make ?? ""),
+        model: d.model || (res.model ?? ""),
+        colour: d.colour || (res.colour ?? ""),
+        year: d.year || (res.year ? String(res.year) : ""),
+      }));
     });
   };
 
@@ -91,6 +100,9 @@ export function NewJobForm({ initialReg, initialCustomer }: { initialReg: string
 
   return (
     <form onSubmit={keepValuesOnSubmit(action)} noValidate className="grid gap-6 xl:grid-cols-[1.05fr_1fr]">
+      <p className="flex items-center gap-2 text-sm text-muted-foreground xl:col-span-2">
+        <span className="rounded-full bg-white/6 px-2.5 py-1 font-semibold text-foreground">Date in: Today</span> Job cards are dated automatically.
+      </p>
       {lookup && <input type="hidden" name="lookup" value={JSON.stringify(lookup)} />}
       {state?.error && state.fieldErrors && (
         <p role="alert" className="flex items-center gap-2 rounded-xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive xl:col-span-2">
@@ -239,9 +251,12 @@ export function NewJobForm({ initialReg, initialCustomer }: { initialReg: string
             <Field id="mileage_in" label="Mileage in" error={fe.mileage_in}>
               <Input {...fieldProps("mileage_in", fe.mileage_in)} inputMode="numeric" autoComplete="off" />
             </Field>
-            <Field id="promised_at" label="Promised for" error={fe.promised_at} hint="When the customer expects it back.">
-              <Input {...fieldProps("promised_at", fe.promised_at, true)} type="datetime-local" />
+            <Field id="start" label="Where are we at?">
+              <StartChoice />
             </Field>
+            <div className="sm:col-span-2">
+              <KeepCarField error={fe.keep_until} />
+            </div>
             <Field id="internal_notes" label="Internal notes" hint="Only staff see these." className="sm:col-span-2">
               <Textarea {...fieldProps("internal_notes", undefined, true)} rows={2} />
             </Field>
@@ -257,5 +272,34 @@ export function NewJobForm({ initialReg, initialCustomer }: { initialReg: string
         </div>
       </div>
     </form>
+  );
+}
+
+function StartChoice() {
+  const [v, setV] = useState<"in_progress" | "quote">("in_progress");
+  return (
+    <div role="radiogroup" className="grid grid-cols-2 gap-1 rounded-xl border bg-black/20 p-1">
+      <input type="hidden" name="start" value={v} />
+      {(
+        [
+          ["in_progress", "Working on it"],
+          ["quote", "Just a quote"],
+        ] as const
+      ).map(([k, label]) => (
+        <button
+          key={k}
+          type="button"
+          role="radio"
+          aria-checked={v === k}
+          onClick={() => setV(k)}
+          className={cn(
+            "h-10 rounded-lg text-sm font-semibold transition-[background-color,color,box-shadow] duration-200",
+            v === k ? (k === "quote" ? "bg-sky-400/15 text-sky-300 shadow-[inset_0_0_0_1px_rgb(56_189_248/0.4)]" : "bg-primary text-primary-foreground shadow-[0_6px_20px_-8px_var(--primary)]") : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
   );
 }

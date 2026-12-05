@@ -1,6 +1,6 @@
 begin;
 set search_path = public, extensions;
-select plan(30);
+select plan(29);
 
 -- ---------------------------------------------------------------- fixtures
 insert into auth.users (id, email, aud, role) values
@@ -61,13 +61,12 @@ create temp table t_job on commit drop as
 grant select on t_job to authenticated;
 
 select throws_ok($$update jobs set status = 'collected' where id = (select id from t_job)$$, 'P0001',
-  'A job can''t go from quote to collected', 'a quote cannot jump straight to collected');
-select lives_ok($$update jobs set status = 'approved' where id = (select id from t_job)$$, 'quote -> approved');
-select lives_ok($$update jobs set status = 'in_progress' where id = (select id from t_job)$$, 'approved -> in progress');
-select lives_ok($$update jobs set status = 'ready' where id = (select id from t_job)$$, 'in progress -> ready');
-select isnt((select date_ready from jobs where id = (select id from t_job)), null, 'ready sets the ready time');
-select throws_ok($$update jobs set status = 'cancelled' where id = (select id from t_job)$$, 'P0001', null,
-  'a finished job cannot be cancelled');
+  'A job can''t go from quote to completed', 'a quote cannot jump straight to completed');
+select lives_ok($$update jobs set status = 'in_progress' where id = (select id from t_job)$$, 'quote -> in progress');
+select lives_ok($$update jobs set status = 'quote' where id = (select id from t_job)$$, 'in progress -> back to quote');
+select lives_ok($$update jobs set status = 'in_progress' where id = (select id from t_job)$$, 'quote -> in progress again');
+select throws_ok($$update jobs set status = 'approved' where id = (select id from t_job)$$, 'P0001', null,
+  'the old approved stage is no longer used');
 select throws_ok($$delete from jobs where id = (select id from t_job)$$, 'P0001', null, 'job cards are never deleted');
 
 -- ---------------------------------------------------------------- estimates

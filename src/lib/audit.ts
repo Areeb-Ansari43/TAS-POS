@@ -23,7 +23,11 @@ export type AuditAction =
   | "estimate.create"
   | "estimate.issue"
   | "estimate.approve"
-  | "estimate.decline";
+  | "estimate.decline"
+  | "invoice.create"
+  | "invoice.issue"
+  | "invoice.void"
+  | "payment.record";
 
 /** Append to the audit log. Never throws: auditing must not break the till. */
 export async function audit(

@@ -2,20 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowRightLeftIcon, CheckCircle2Icon, FileTextIcon, MessageSquareIcon, PlusCircleIcon, PrinterIcon, UserIcon, XCircleIcon } from "lucide-react";
+import { ArrowRightLeftIcon, BanknoteIcon, CheckCircle2Icon, FileTextIcon, MessageSquareIcon, PlusCircleIcon, PrinterIcon, ReceiptIcon, UserIcon, XCircleIcon } from "lucide-react";
 import { Section } from "@/components/form/field";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Plate } from "@/components/brand/plate";
-import { JobStatusBadge, PromisedBadge } from "@/components/records/job-status";
+import { JobStatusBadge, KeepBadge } from "@/components/records/job-status";
+import { InvoiceStatusBadge } from "@/components/records/invoice-status";
 import { VehicleStatusChips } from "@/components/records/vehicle-status";
 import { DetailList } from "@/components/records/detail-list";
 import { requireStaff } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { formatPence } from "@/lib/money";
 import { JOB_STATUS_LABELS } from "@/lib/jobs";
-import { formatDate, formatDateTime, formatMileage, vehicleTitle, type Customer, type Job, type JobEvent, type Vehicle } from "@/lib/records";
+import { formatDate, formatDateTime, formatMileage, friendlyDay, vehicleTitle, type Customer, type Job, type JobEvent, type Vehicle } from "@/lib/records";
 import { JobDetailsForm, JobStatusControls, NewEstimateButton, NoteForm } from "./job-controls";
 
 export const metadata: Metadata = { title: "Job card" };
@@ -27,6 +28,17 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
     </Suspense>
   );
 }
+
+type InvoiceRow = {
+  id: string;
+  invoice_number: string | null;
+  status: string;
+  total_pence: number;
+  balance_due_pence: number;
+  issue_date: string | null;
+  created_at: string;
+  void_reason: string | null;
+};
 
 type EstimateRow = {
   id: string;
@@ -44,7 +56,7 @@ async function JobDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const supabase = await createClient();
-  const [{ data }, { data: events }, { data: estimates }, { data: team }] = await Promise.all([
+  const [{ data }, { data: events }, { data: estimates }, { data: team }, { data: invoices }] = await Promise.all([
     supabase.from("jobs").select("*, vehicle:vehicles(*), customer:customers(*)").eq("id", id).maybeSingle(),
     supabase.from("job_events").select("*").eq("job_id", id).order("created_at", { ascending: false }).limit(100),
     supabase
@@ -54,6 +66,12 @@ async function JobDetail({ params }: { params: Promise<{ id: string }> }) {
       .eq("kind", "estimate")
       .order("created_at", { ascending: false }),
     supabase.from("staff_profiles").select("id, name"),
+    supabase
+      .from("invoices")
+      .select("id, invoice_number, status, total_pence, balance_due_pence, issue_date, created_at, void_reason")
+      .eq("job_id", id)
+      .eq("kind", "invoice")
+      .order("created_at", { ascending: false }),
   ]);
   if (!data) notFound();
   const job = data as Job & { vehicle: Vehicle; customer: Customer };
@@ -61,6 +79,8 @@ async function JobDetail({ params }: { params: Promise<{ id: string }> }) {
   const ests = (estimates ?? []) as EstimateRow[];
   const locked = job.status === "collected" || job.status === "cancelled";
   const hasDraft = ests.some((e) => e.status === "draft");
+  const invs = (invoices ?? []) as InvoiceRow[];
+  const live = invs.find((i) => i.status !== "void") ?? null;
 
   return (
     <div className="animate-rise">
@@ -75,10 +95,9 @@ async function JobDetail({ params }: { params: Promise<{ id: string }> }) {
           </div>
           <h1 className="font-display text-3xl font-extrabold uppercase italic sm:text-4xl">{vehicleTitle(job.vehicle)}</h1>
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">
-            <span>In {formatDateTime(job.date_in)}</span>
-            {job.date_ready && <span>Ready {formatDateTime(job.date_ready)}</span>}
-            {job.collected_at && <span>Collected {formatDateTime(job.collected_at)}</span>}
-            <PromisedBadge promisedAt={job.promised_at} status={job.status} />
+            <span>In {friendlyDay(job.date_in)}, {formatDate(job.date_in, { hour: "2-digit", minute: "2-digit" })}</span>
+            {job.collected_at && <span>Completed {friendlyDay(job.collected_at)}</span>}
+            <KeepBadge keepUntil={job.keep_until} status={job.status} />
           </p>
           {job.status === "cancelled" && job.cancelled_reason && (
             <p className="flex items-center gap-2 text-sm text-destructive">
@@ -92,13 +111,33 @@ async function JobDetail({ params }: { params: Promise<{ id: string }> }) {
               <PrinterIcon /> Job sheet
             </Link>
           </Button>
-          <JobStatusControls job={job} />
+          <JobStatusControls job={job} invoiceId={live?.id ?? null} />
         </div>
       </header>
 
       <div className="grid gap-6 xl:grid-cols-[1.15fr_1fr]">
         <div className="grid content-start gap-6">
-          <Section title="Estimates" description="Itemised quotes for this job. The customer signs to approve.">
+          {invs.length > 0 && (
+            <Section title="Invoice" description={live?.status === "draft" ? "Check the prices, then issue it and take payment." : undefined}>
+              <div className="grid gap-3">
+                {invs.map((i) => (
+                  <Link
+                    key={i.id}
+                    href={`/invoices/${i.id}`}
+                    className="flex flex-wrap items-center gap-3 rounded-xl border bg-black/20 p-3.5 transition-colors hover:border-white/15 hover:bg-accent"
+                  >
+                    <ReceiptIcon className="size-5 text-primary" />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold">{i.invoice_number ?? "Draft invoice"}</p>
+                      <p className="text-sm text-muted-foreground">{i.status === "void" ? `Void: ${i.void_reason}` : i.issue_date ? `Issued ${formatDate(i.issue_date)}` : "Not issued yet"}</p>
+                    </div>
+                    <InvoiceStatusBadge status={i.status} total={i.total_pence} balance={i.balance_due_pence} />
+                  </Link>
+                ))}
+              </div>
+            </Section>
+          )}
+          <Section title="Estimates" description="A price for the customer to agree before the work. Once they approve, its lines are copied onto the invoice when you complete the job.">
             <div className="grid gap-3">
               {ests.map((e) => (
                 <Link
@@ -125,7 +164,7 @@ async function JobDetail({ params }: { params: Promise<{ id: string }> }) {
                   <span className="font-semibold tabular-nums">{formatPence(e.total_pence)}</span>
                 </Link>
               ))}
-              {!locked && <div>{hasDraft ? null : <NewEstimateButton jobId={job.id} variant={ests.length ? "outline" : "default"} label={ests.length ? "Another estimate" : "Build estimate"} />}</div>}
+              {!locked && !live && <div>{hasDraft ? null : <NewEstimateButton jobId={job.id} variant="outline" label={ests.length ? "Another estimate" : "Build estimate"} />}</div>}
               {locked && !ests.length && <p className="text-sm text-muted-foreground">No estimates were made for this job.</p>}
             </div>
           </Section>
@@ -168,7 +207,20 @@ async function JobDetail({ params }: { params: Promise<{ id: string }> }) {
             {!locked && <NoteForm jobId={job.id} />}
             <ol className="mt-5 grid gap-4 border-l border-white/10 pl-5">
               {((events ?? []) as JobEvent[]).map((e) => {
-                const Icon = e.kind === "note" ? MessageSquareIcon : e.kind === "created" ? PlusCircleIcon : e.kind.startsWith("estimate") ? (e.kind === "estimate_approved" ? CheckCircle2Icon : FileTextIcon) : ArrowRightLeftIcon;
+                const Icon =
+                  e.kind === "note"
+                    ? MessageSquareIcon
+                    : e.kind === "created"
+                      ? PlusCircleIcon
+                      : e.kind === "payment"
+                        ? BanknoteIcon
+                        : e.kind.startsWith("invoice")
+                          ? ReceiptIcon
+                          : e.kind.startsWith("estimate")
+                            ? e.kind === "estimate_approved"
+                              ? CheckCircle2Icon
+                              : FileTextIcon
+                            : ArrowRightLeftIcon;
                 return (
                   <li key={e.id} className="relative">
                     <span className="absolute top-0.5 -left-[31px] grid size-5 place-items-center rounded-full border bg-card">
@@ -181,7 +233,7 @@ async function JobDetail({ params }: { params: Promise<{ id: string }> }) {
                           {e.note && <span className="text-muted-foreground"> · {e.note}</span>}
                         </>
                       ) : e.kind === "created" ? (
-                        "Job card created"
+                        `Job card created${e.to_status ? ` as ${JOB_STATUS_LABELS[e.to_status].toLowerCase()}` : ""}`
                       ) : (
                         e.note
                       )}
