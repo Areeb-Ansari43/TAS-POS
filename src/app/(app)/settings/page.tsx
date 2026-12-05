@@ -5,6 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { requireAdmin } from "@/lib/auth/session";
 import { getSettings, logoUrl } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
+import { env } from "@/lib/env";
 import { SettingsForm, type StaffRow } from "./settings-form";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -51,6 +52,7 @@ async function SettingsLoader({ searchParams }: { searchParams: Promise<{ tab?: 
       numberingLocked={(issued ?? 0) > 0}
       staff={(staff ?? []) as StaffRow[]}
       meId={me.id}
+      sumupKeys={{ apiKey: !!env.sumup.apiKey, affiliate: !!(env.sumup.affiliateKey && env.sumup.affiliateAppId) }}
     />
   );
 }

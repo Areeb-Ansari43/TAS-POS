@@ -86,7 +86,7 @@ async function loadLogo(pdf: PDFDocument, path: string | null): Promise<PDFImage
   return null;
 }
 
-export async function renderInvoicePdf({ invoice: inv, lines, payments }: LoadedInvoice, live: Partial<BusinessSettings>): Promise<Uint8Array> {
+export async function renderInvoicePdf({ invoice: inv, lines, payments, refunds }: LoadedInvoice, live: Partial<BusinessSettings>): Promise<Uint8Array> {
   // Issued invoices always show the business details as they were when issued.
   const biz = { ...live, ...(inv.business_snapshot ?? {}) } as BusinessSettings & { footer?: string | null };
   const vatRegistered = Boolean(biz.vat_registered);
@@ -235,7 +235,7 @@ export async function renderInvoicePdf({ invoice: inv, lines, payments }: Loaded
   const rows: [string, string, boolean?][] = [["Subtotal", money(totals.subtotal)]];
   if (vatRegistered) for (const v of totals.vatByRate) rows.push([v.rateBp ? `VAT ${bpToPercent(v.rateBp)}% on ${money(v.net)}` : `No VAT on ${money(v.net)}`, money(v.vat)]);
   if (inv.discount_pence > 0) rows.push(["Discount", `-${money(inv.discount_pence)}`]);
-  const needed = rows.length * 14 + 40 + paid.length * 13 + 30;
+  const needed = rows.length * 14 + 40 + (paid.length + refunds.length) * 13 + 30;
   if (y - needed < M + 60) newPage();
   y -= 4;
   const tl = xr - 220;
@@ -250,18 +250,31 @@ export async function renderInvoicePdf({ invoice: inv, lines, payments }: Loaded
   right(money(inv.total_pence), xr, y, 13, bold);
   y -= 18;
   for (const p of paid) {
-    text(`Paid by ${PAYMENT_METHOD_LABELS[p.method].toLowerCase()} ${p.paid_at ? formatDate(p.paid_at) : ""}`, tl, y, 9, font, GREEN);
+    const card = p.card_type ? ` ${p.card_type}${p.last_4 ? ` ${p.last_4}` : ""}` : "";
+    text(`Paid by ${PAYMENT_METHOD_LABELS[p.method].toLowerCase()}${card} ${p.paid_at ? formatDate(p.paid_at) : ""}`, tl, y, 9, font, GREEN);
     right(`-${money(p.amount_pence)}`, xr, y, 9, font, GREEN);
     y -= 13;
   }
-  if (inv.status !== "void") {
+  for (const r of refunds.filter((x) => x.status === "successful")) {
+    text(`Refunded ${formatDate(r.created_at)}`, tl, y, 9, font, rgb(0.8, 0.1, 0.1));
+    right(`+${money(r.amount_pence)}`, xr, y, 9, font, rgb(0.8, 0.1, 0.1));
+    y -= 13;
+  }
+  if (inv.status !== "void" && inv.status !== "refunded") {
     text("Balance due", tl, y - 2, 11, bold);
     right(money(inv.balance_due_pence), xr, y - 2, 11, bold, inv.balance_due_pence > 0 ? ORANGE : GREEN);
     y -= 20;
   }
 
   // ---- Stamp ------------------------------------------------------------
-  const stamp = inv.status === "paid" ? { t: "PAID", c: GREEN } : inv.status === "void" ? { t: "VOID", c: rgb(0.8, 0.1, 0.1) } : null;
+  const stamp =
+    inv.status === "paid"
+      ? { t: "PAID", c: GREEN }
+      : inv.status === "void"
+        ? { t: "VOID", c: rgb(0.8, 0.1, 0.1) }
+        : inv.status === "refunded"
+          ? { t: "REFUNDED", c: rgb(0.8, 0.1, 0.1) }
+          : null;
   if (stamp) {
     const sy = y + 70;
     const sw = bold.widthOfTextAtSize(stamp.t, 34) + 24;

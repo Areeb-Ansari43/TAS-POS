@@ -78,6 +78,20 @@ export const env = {
       url: (process.env.MOT_API_URL || "https://history.mot.api.gov.uk/v1/trade/vehicles").replace(/\/$/, ""),
     };
   },
+  /** SumUp Cloud API (Solo reader). Server only: never sent to the browser. */
+  get sumup() {
+    const apiKey = process.env.SUMUP_API_KEY || null;
+    const affiliateKey = process.env.SUMUP_AFFILIATE_KEY || null;
+    const affiliateAppId = process.env.SUMUP_AFFILIATE_APP_ID || null;
+    return {
+      configured: !!(apiKey && affiliateKey && affiliateAppId),
+      apiKey,
+      affiliateKey,
+      affiliateAppId,
+      // Only overridden in tests (a local fake SumUp).
+      baseUrl: (process.env.SUMUP_API_URL || "https://api.sumup.com").replace(/\/$/, ""),
+    };
+  },
   get isProduction() {
     return process.env.NODE_ENV === "production";
   },

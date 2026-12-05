@@ -25,7 +25,7 @@ import type { BusinessSettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 import { saveSettingsAction, type ActionState } from "./actions";
 import { LogoUploader } from "./logo-uploader";
-import { ReaderPanel } from "./reader-panel";
+import { ReaderPanel, type SumUpKeys } from "./reader-panel";
 import { StaffPanel } from "./staff-panel";
 
 export type StaffRow = {
@@ -67,6 +67,7 @@ export function SettingsForm({
   numberingLocked,
   staff,
   meId,
+  sumupKeys,
 }: {
   initialTab?: string;
   settings: BusinessSettings;
@@ -75,6 +76,7 @@ export function SettingsForm({
   numberingLocked: boolean;
   staff: StaffRow[];
   meId: string;
+  sumupKeys: SumUpKeys;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState(TABS.some((t) => t.id === initialTab) ? initialTab! : "business");
@@ -348,7 +350,7 @@ export function SettingsForm({
 
         {/* ---------------- Card reader ---------------- */}
         <TabsContent value="reader" forceMount className="data-[state=inactive]:hidden">
-          <ReaderPanel settings={s} error={fe.sumup_merchant_code} onDirty={() => setDirty(true)} />
+          <ReaderPanel settings={s} error={fe.sumup_merchant_code} onDirty={() => setDirty(true)} keys={sumupKeys} />
         </TabsContent>
 
         {/* ---------------- Save bar ---------------- */}

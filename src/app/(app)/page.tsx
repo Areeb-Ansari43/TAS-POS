@@ -270,7 +270,7 @@ function Roadmap() {
     { n: 1, name: "Foundation", detail: "Secure sign-in, settings, staff", done: true },
     { n: 2, name: "Customers & job cards", detail: "Reg search, vehicle history, estimates", done: true },
     { n: 3, name: "Invoices", detail: "From job cards, PDF, print, QR download", done: true },
-    { n: 4, name: "Payments", detail: "SumUp Solo, cash, transfer, refunds" },
+    { n: 4, name: "Payments", detail: "SumUp Solo, cash, transfer, refunds", done: true },
     { n: 5, name: "Tracking & reports", detail: "Dashboard, Z-report, reconciliation" },
     { n: 6, name: "Polish", detail: "Offline banner, shortcuts, seed data" },
   ];

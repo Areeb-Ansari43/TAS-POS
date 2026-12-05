@@ -22,6 +22,8 @@ import { formatDate, formatDateTime, PAYMENT_METHOD_LABELS } from "@/lib/records
 import { cn } from "@/lib/utils";
 import { issueInvoiceAction, saveInvoiceAction } from "../actions";
 import { PaymentPanel, VoidInvoiceButton } from "./payment-panel";
+import { RefundButton } from "./refund-button";
+import type { CardSetup } from "./card-payment";
 
 export const metadata: Metadata = { title: "Invoice" };
 
@@ -34,11 +36,26 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
 }
 
 async function InvoiceDetail({ params }: { params: Promise<{ id: string }> }) {
-  await requireStaff();
+  const me = await requireStaff();
   const { id } = await params;
   const [loaded, settings] = await Promise.all([loadInvoice(id), getSettings()]);
   if (!loaded) notFound();
-  const { invoice: inv, lines, payments } = loaded;
+  const { invoice: inv, lines, payments, refunds } = loaded;
+  const isAdmin = me.role === "admin";
+  const pendingCard = payments.find((p) => p.status === "pending" && p.method === "card_sumup") ?? null;
+  const card: CardSetup = {
+    ready: env.sumup.configured && !!settings.sumup_merchant_code && !!settings.sumup_reader_id,
+    problem: !env.sumup.configured
+      ? "The SumUp keys aren't set on the server yet."
+      : !settings.sumup_merchant_code
+        ? "The SumUp merchant code isn't saved in Settings."
+        : !settings.sumup_reader_id
+          ? "No Solo is paired yet. Pair it in Settings → Card reader."
+          : null,
+    sandbox: settings.sumup_sandbox_mode,
+    readerName: settings.sumup_reader_name,
+  };
+  const failedCard = payments.filter((p) => p.method === "card_sumup" && (p.status === "failed" || p.status === "cancelled")).slice(-3);
   const draft = inv.status === "draft";
   const paid = inv.status === "paid";
   const isVoid = inv.status === "void";
@@ -146,19 +163,54 @@ async function InvoiceDetail({ params }: { params: Promise<{ id: string }> }) {
             </div>
             <DocumentLinesTable lines={lines} vatRegistered={Boolean(inv.business_snapshot?.vat_registered ?? settings.vat_registered)} discountPence={inv.discount_pence} />
             {inv.notes && <p className="mt-6 border-t border-neutral-200 pt-4 whitespace-pre-line text-neutral-700">{inv.notes}</p>}
-            {received.length > 0 && (
-              <ul className="mt-6 grid gap-1 border-t border-neutral-200 pt-4 text-sm">
-                {received.map((p) => (
-                  <li key={p.id} className="flex justify-between text-emerald-700">
+            {(received.length > 0 || failedCard.length > 0) && (
+              <ul className="mt-6 grid gap-1.5 border-t border-neutral-200 pt-4 text-sm">
+                {received.map((p) => {
+                  const refundable = p.amount_pence - p.refunded_pence;
+                  return (
+                    <li key={p.id} className="grid gap-0.5">
+                      <div className="flex items-center justify-between gap-2 text-emerald-700">
+                        <span>
+                          Paid by {PAYMENT_METHOD_LABELS[p.method].toLowerCase()}
+                          {p.card_type && ` · ${p.card_type}${p.last_4 ? ` •••• ${p.last_4}` : ""}`}
+                          {p.manual_reference && ` · ref ${p.manual_reference}`} · {formatDateTime(p.paid_at)}
+                          {p.cash_tendered_pence !== null && p.cash_tendered_pence > p.amount_pence && (
+                            <span className="text-neutral-500"> · {formatPence(p.cash_tendered_pence)} given, {formatPence(p.cash_tendered_pence - p.amount_pence)} change</span>
+                          )}
+                        </span>
+                        <span className="flex items-center gap-1 tabular-nums">
+                          {isAdmin && refundable > 0 && !isVoid && <RefundButton paymentId={p.id} refundable={refundable} method={p.method} />}
+                          −{formatPence(p.amount_pence)}
+                        </span>
+                      </div>
+                      {refunds
+                        .filter((r) => r.payment_id === p.id)
+                        .map((r) => (
+                          <div key={r.id} className={cn("flex justify-between pl-4 text-xs", r.status === "failed" ? "text-neutral-400 line-through" : "text-red-600")}>
+                            <span>
+                              {r.status === "pending" ? "Refund in progress" : r.status === "failed" ? "Refund failed" : "Refunded"} · {r.reason} · {formatDateTime(r.created_at)}
+                            </span>
+                            <span className="tabular-nums">+{formatPence(r.amount_pence)}</span>
+                          </div>
+                        ))}
+                    </li>
+                  );
+                })}
+                {failedCard.map((p) => (
+                  <li key={p.id} className="flex justify-between text-xs text-neutral-400">
                     <span>
-                      Paid by {PAYMENT_METHOD_LABELS[p.method].toLowerCase()} · {formatDateTime(p.paid_at)}
-                      {p.cash_tendered_pence !== null && p.cash_tendered_pence > p.amount_pence && (
-                        <span className="text-neutral-500"> · {formatPence(p.cash_tendered_pence)} given, {formatPence(p.cash_tendered_pence - p.amount_pence)} change</span>
-                      )}
+                      Card {p.status === "cancelled" ? "cancelled" : "declined"} · {formatDateTime(p.created_at)}
+                      {p.failure_reason && ` · ${p.failure_reason}`}
                     </span>
-                    <span className="tabular-nums">−{formatPence(p.amount_pence)}</span>
+                    <span className="tabular-nums line-through">{formatPence(p.amount_pence)}</span>
                   </li>
                 ))}
+                {inv.refunded_pence > 0 && (
+                  <li className="mt-1 flex justify-between border-t border-neutral-200 pt-2 font-semibold text-red-600">
+                    <span>Refunded in total</span>
+                    <span className="tabular-nums">{formatPence(inv.refunded_pence)}</span>
+                  </li>
+                )}
               </ul>
             )}
           </section>
@@ -172,8 +224,16 @@ async function InvoiceDetail({ params }: { params: Promise<{ id: string }> }) {
                 </p>
                 {inv.status === "part_paid" && <p className="text-sm text-muted-foreground">of {formatPence(inv.total_pence)}</p>}
                 <div className="mt-5">
-                  <PaymentPanel invoiceId={inv.id} number={number} balance={inv.balance_due_pence} />
+                  <PaymentPanel invoiceId={inv.id} number={number} balance={inv.balance_due_pence} card={card} isAdmin={isAdmin} pendingCard={pendingCard ? { id: pendingCard.id, amount: pendingCard.amount_pence, createdAt: pendingCard.created_at } : null} />
                 </div>
+              </div>
+            )}
+
+            {inv.status === "refunded" && (
+              <div className="animate-rise rounded-2xl border border-destructive/30 bg-destructive/5 p-6 text-center">
+                <p className="text-sm font-semibold text-destructive">Refunded</p>
+                <p className="font-display text-4xl font-extrabold tabular-nums">{formatPence(inv.refunded_pence)}</p>
+                <p className="mt-1 text-sm text-muted-foreground">All money taken on this invoice has been refunded. You can void it now.</p>
               </div>
             )}
 
@@ -217,7 +277,7 @@ async function InvoiceDetail({ params }: { params: Promise<{ id: string }> }) {
               </div>
             )}
 
-            {inv.status === "issued" && received.length === 0 && (
+            {((inv.status === "issued" && received.length === 0) || (inv.status === "refunded" && inv.refunded_pence >= inv.amount_paid_pence)) && !pendingCard && (
               <div className="flex justify-center">
                 <VoidInvoiceButton invoiceId={inv.id} number={number} />
               </div>

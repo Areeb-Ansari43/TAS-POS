@@ -27,7 +27,13 @@ export type AuditAction =
   | "invoice.create"
   | "invoice.issue"
   | "invoice.void"
-  | "payment.record";
+  | "payment.record"
+  | "payment.card_start"
+  | "payment.card_cancel"
+  | "payment.card_manual"
+  | "payment.refund"
+  | "reader.pair"
+  | "reader.unpair";
 
 /** Append to the audit log. Never throws: auditing must not break the till. */
 export async function audit(

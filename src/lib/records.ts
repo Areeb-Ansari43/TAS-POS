@@ -211,6 +211,7 @@ export type Invoice = Omit<Estimate, "kind" | "status"> & {
   void_reason: string | null;
   voided_at: string | null;
   public_token: string;
+  refunded_pence: number;
 };
 
 export type Payment = {
@@ -222,12 +223,26 @@ export type Payment = {
   cash_tendered_pence: number | null;
   card_type: string | null;
   last_4: string | null;
+  refunded_pence: number;
+  failure_reason: string | null;
+  manual_reference: string | null;
+  sumup_transaction_code: string | null;
+  created_at: string;
+};
+
+export type Refund = {
+  id: string;
+  payment_id: string;
+  amount_pence: number;
+  reason: string;
+  status: "pending" | "successful" | "failed";
+  failure_reason: string | null;
   created_at: string;
 };
 
 export const PAYMENT_METHOD_LABELS: Record<Payment["method"], string> = {
-  card_sumup: "Card (SumUp)",
-  card_manual: "Card",
+  card_sumup: "Card",
+  card_manual: "Card (other terminal)",
   cash: "Cash",
   bank_transfer: "Bank transfer",
 };

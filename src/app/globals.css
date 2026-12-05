@@ -131,6 +131,10 @@
   0%, 70% { transform: translateX(-120%) skewX(-20deg); }
   100% { transform: translateX(220%) skewX(-20deg); }
 }
+@keyframes wave {
+  0% { transform: scale(0.55); opacity: 0.7; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
 @keyframes glow {
   0%, 100% { box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 30%, transparent), 0 0 28px -6px color-mix(in oklab, var(--primary) 45%, transparent); }
   50% { box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 60%, transparent), 0 0 46px -4px color-mix(in oklab, var(--primary) 70%, transparent); }
@@ -206,6 +210,19 @@
     animation: none;
     opacity: 0;
   }
+  /* Contactless rings radiating from the card reader while it waits. */
+  .reader-wave::before,
+  .reader-wave::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    border: 2px solid var(--primary);
+    animation: wave 1.8s var(--ease-out) infinite;
+  }
+  .reader-wave::after {
+    animation-delay: 0.9s;
+  }
   /* The customer QR code breathes so it's obvious where to point the phone. */
   .qr-glow {
     animation: glow 2.4s var(--ease-in-out) infinite;
@@ -213,7 +230,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn-shine::after, .qr-glow { animation: none !important; }
+  .btn-shine::after, .qr-glow, .reader-wave::before, .reader-wave::after { animation: none !important; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

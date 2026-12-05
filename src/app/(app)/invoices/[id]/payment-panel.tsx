@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useCallback, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { BanknoteIcon, Building2Icon, CreditCardIcon, LoaderCircleIcon, BanIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -12,11 +12,12 @@ import { Field, fieldProps } from "@/components/form/field";
 import { formatPence, parsePounds, penceToInput } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { recordPaymentAction, voidInvoiceAction } from "../actions";
+import { CardPayment, type CardSetup, type ResumeCard } from "./card-payment";
 
 type Method = "cash" | "bank_transfer" | "card";
 
 const METHODS: { id: Method; label: string; icon: typeof BanknoteIcon; note?: string }[] = [
-  { id: "card", label: "Card", icon: CreditCardIcon, note: "SumUp Solo · Phase 4" },
+  { id: "card", label: "Card", icon: CreditCardIcon, note: "SumUp Solo" },
   { id: "cash", label: "Cash", icon: BanknoteIcon },
   { id: "bank_transfer", label: "Bank transfer", icon: Building2Icon },
 ];
@@ -28,18 +29,47 @@ function quickCash(amount: number): number[] {
   return [...out].filter((v) => v >= amount).sort((a, b) => a - b).slice(0, 4);
 }
 
-export function PaymentPanel({ invoiceId, number, balance }: { invoiceId: string; number: string; balance: number }) {
+export function PaymentPanel({
+  invoiceId,
+  number,
+  balance,
+  card,
+  isAdmin,
+  pendingCard,
+}: {
+  invoiceId: string;
+  number: string;
+  balance: number;
+  card: CardSetup;
+  isAdmin: boolean;
+  pendingCard: ResumeCard | null;
+}) {
   const router = useRouter();
-  const [method, setMethod] = useState<Method>("cash");
+  const [method, setMethod] = useState<Method>(pendingCard || card.ready ? "card" : "cash");
   const [amount, setAmount] = useState(penceToInput(balance));
   const [tendered, setTendered] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, start] = useTransition();
   const [burst, setBurst] = useState(0);
 
+  // When the balance changes (a payment landed), the suggested amount follows it.
+  const [seenBalance, setSeenBalance] = useState(balance);
+  if (seenBalance !== balance) {
+    setSeenBalance(balance);
+    setAmount(penceToInput(balance));
+  }
   const amountPence = parsePounds(amount);
   const tenderedPence = tendered.trim() ? parsePounds(tendered) : null;
   const change = amountPence !== null && tenderedPence !== null ? tenderedPence - amountPence : null;
+
+  const onCardPaid = useCallback(
+    (paid: number) => {
+      setBurst((b) => b + 1);
+      const left = balance - paid;
+      toast.success(left > 0 ? `Card payment of ${formatPence(paid)} approved. ${formatPence(left)} still to pay.` : `Card approved. ${number} is paid in full`);
+    },
+    [balance, number],
+  );
 
   const take = () => {
     const errs: Record<string, string> = {};
@@ -92,10 +122,15 @@ export function PaymentPanel({ invoiceId, number, balance }: { invoiceId: string
       </div>
 
       {method === "card" ? (
-        <div className="animate-rise rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
-          <p className="font-semibold text-foreground">Card payments arrive in Phase 4</p>
-          <p className="mt-1">Once the SumUp Solo reader is paired, this button sends the amount to the reader and the invoice is only marked paid when SumUp confirms it. For now, take card payments as cash or bank transfer only if they were actually paid that way.</p>
-        </div>
+        <CardPayment
+          invoiceId={invoiceId}
+          number={number}
+          balance={balance}
+          setup={card}
+          isAdmin={isAdmin}
+          resume={pendingCard}
+          onPaid={onCardPaid}
+        />
       ) : (
         <div key={method} className="animate-rise grid gap-4">
           <Field id="amount" label="Amount paid" required error={errors.amount} hint={`Left to pay ${formatPence(balance)}`}>
@@ -132,10 +167,12 @@ export function PaymentPanel({ invoiceId, number, balance }: { invoiceId: string
         </div>
       )}
 
-      <Button size="xl" className="btn-shine" onClick={take} disabled={pending || method === "card"}>
-        {pending ? <LoaderCircleIcon className="animate-spin" /> : method === "card" ? <CreditCardIcon /> : <BanknoteIcon />}
-        {method === "card" ? "Card reader not set up yet" : amountPence ? `Take ${formatPence(amountPence)}` : "Take payment"}
-      </Button>
+      {method !== "card" && (
+        <Button size="xl" className="btn-shine" onClick={take} disabled={pending}>
+          {pending ? <LoaderCircleIcon className="animate-spin" /> : <BanknoteIcon />}
+          {amountPence ? `Take ${formatPence(amountPence)}` : "Take payment"}
+        </Button>
+      )}
     </div>
   );
 }
