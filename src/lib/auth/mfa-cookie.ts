@@ -16,11 +16,22 @@ export async function verifyMfaCookie(
   sessionId: string | undefined,
   secret: string,
 ): Promise<boolean> {
-  if (!value || !sessionId) return false;
+  return (await checkMfaCookie(value, sessionId, secret)) === "ok";
+}
+
+/** Why a 2FA cookie was or wasn't accepted (for logs; never includes the cookie itself). */
+export async function checkMfaCookie(
+  value: string | undefined,
+  sessionId: string | undefined,
+  secret: string,
+): Promise<"ok" | "no_cookie" | "no_session" | "malformed" | "other_session" | "expired" | "bad_signature"> {
+  if (!value) return "no_cookie";
+  if (!sessionId) return "no_session";
   const [sid, expStr, sig] = value.split(".");
-  if (!sid || !expStr || !sig || sid !== sessionId) return false;
+  if (!sid || !expStr || !sig) return "malformed";
+  if (sid !== sessionId) return "other_session";
   const exp = Number(expStr);
-  if (!Number.isFinite(exp) || exp * 1000 < Date.now()) return false;
+  if (!Number.isFinite(exp) || exp * 1000 < Date.now()) return "expired";
   const expected = await hmacHex(secret, `2fa:${sid}.${exp}`);
-  return safeEqual(sig, expected);
+  return safeEqual(sig, expected) ? "ok" : "bad_signature";
 }

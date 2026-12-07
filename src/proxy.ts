@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { verifyMfaCookie } from "@/lib/auth/mfa-cookie";
+import { checkMfaCookie } from "@/lib/auth/mfa-cookie";
 import { MFA_COOKIE } from "@/lib/auth/constants";
 import { INVOICE_TOKEN, invoiceOrigin, mainSiteUrl } from "@/lib/hosts";
 import { contentSecurityPolicy, SECURITY_HEADERS } from "@/lib/security-headers";
@@ -96,9 +96,12 @@ async function route(request: NextRequest, nonce: string, csp: string): Promise<
     return isLogin ? response : redirectTo("/login");
   }
 
-  const verified = await verifyMfaCookie(request.cookies.get(MFA_COOKIE)?.value, claims.session_id, process.env.AUTH_SECRET ?? "");
+  const mfa = await checkMfaCookie(request.cookies.get(MFA_COOKIE)?.value, claims.session_id, process.env.AUTH_SECRET ?? "");
+  const verified = mfa === "ok";
 
   if (!verified) {
+    // Shows in Cloudflare → Worker → Observability, to explain an unexpected "enter your code" screen.
+    if (!isLogin && !isVerify) console.warn(`[auth] asking for the email code again: ${mfa} (${pathname})`);
     return isLogin || isVerify ? response : redirectTo("/login/verify");
   }
   if (isLogin || isVerify) return redirectTo("/");

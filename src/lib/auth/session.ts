@@ -34,7 +34,16 @@ export const getStaff = cache(async (): Promise<StaffUser | null> => {
     email: string;
     role: StaffRole;
   }>();
-  if (error || !data) return null;
+  if (error) {
+    // A database or network problem is not "not verified": show an error and let them retry,
+    // instead of signing them out and sending another code.
+    console.error(`[auth] couldn't check the staff session: ${error.code ?? ""} ${error.message}`);
+    throw new Error("Couldn't reach the database to check your sign-in. Try again in a moment.");
+  }
+  if (!data) {
+    console.warn("[auth] signed in, but the database has no verified session for it (expired, signed out elsewhere or switched off)");
+    return null;
+  }
   return { ...data, sessionId: claims.session_id };
 });
 
